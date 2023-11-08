@@ -48,12 +48,21 @@ export default defineConfig({
     },
     test: {
         globals: true,
-        environment: 'happy-dom',
+        environment: 'jsdom',
+        setupFiles: ['./vitest.setup.ts'],
+        includeSource: ['src/**/*.{js,ts}'],
+        // For this config, check https://github.com/vitest-dev/vitest/issues/740
+        environmentOptions: {
+            jsdom: {
+              resources: 'usable',
+            },
+        },
+        threads: false,
         include: [
             'tests/unit/**/*.{test,spec}.{js,ts}'
         ],
         deps: {
-            inline: ['core/pkg'],
+            inline: ['dist/aladin.js', 'vitest-webgl-canvas-mock'],
         },
     },
     server: {

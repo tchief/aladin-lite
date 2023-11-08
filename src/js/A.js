@@ -296,8 +296,12 @@ A.init = (async () => {
     const isWebGL2Supported = document
         .createElement('canvas')
         .getContext('webgl2');
+    console.log('webgl2 support:', isWebGL2Supported, document
+    .createElement('canvas')
+    .getContext('webgl'))
 
     await init();
+
     // Check for webgl2 support
     if (isWebGL2Supported) {
         Aladin.wasmLibs.core = module;
@@ -306,6 +310,8 @@ A.init = (async () => {
         // According to caniuse, https://caniuse.com/webgl2, webgl2 is supported by 89% of users
         throw "WebGL2 not supported by your browser";
     }
+
+    console.log('D')
 })();
 
 export default A;
