@@ -26,6 +26,8 @@
  * Author: Thomas Boch[CDS], Matthieu Baumann[CDS]
  *
  *****************************************************************************/
+import { Buffer } from "buffer";
+
 import { version } from "./../../package.json";
 import { View } from "./View.js";
 import { Utils } from "./Utils";
@@ -2159,6 +2161,7 @@ aladin.on("positionChanged", ({ra, dec}) => {
      *     * format (optional): 'image/png' or 'image/jpeg'
      *     * width: width in pixels of the image to output
      *     * height: height in pixels of the image to output
+     *     * logo (optional): boolean to display the Aladin Lite logo
      *
      * @API
      */
@@ -2172,10 +2175,16 @@ aladin.on("positionChanged", ({ra, dec}) => {
         const canvasDataURL = await this.view.getCanvasDataURL(
             options.format,
             options.width,
-            options.height
+            options.height,
+            options.logo
         );
         return canvasDataURL;
     };
+
+    Aladin.prototype.getViewImageBuffer = async function (withLogo) {
+        const viewDataURL = await this.view.getCanvasDataURL("image/png", null, null, withLogo);
+        return Buffer.from(viewDataURL.split(",")[1], "base64");
+    }
 
     /**
      * Return the current view WCS as a key-value dictionary
