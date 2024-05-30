@@ -26,7 +26,6 @@
  * Author: Thomas Boch[CDS], Matthieu Baumann[CDS]
  *
  *****************************************************************************/
-import { Buffer } from "buffer";
 
 import { version } from "./../../package.json";
 import { View } from "./View.js";
@@ -2182,8 +2181,7 @@ aladin.on("positionChanged", ({ra, dec}) => {
     };
 
     Aladin.prototype.getViewImageBuffer = async function (withLogo) {
-        const viewDataURL = await this.view.getCanvasDataURL("image/png", null, null, withLogo);
-        return Buffer.from(viewDataURL.split(",")[1], "base64");
+        return await this.view.getCanvasBuffer("image/png", null, null, withLogo);
     }
 
     /**

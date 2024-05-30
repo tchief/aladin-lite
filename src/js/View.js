@@ -446,10 +446,7 @@ export let View = (function () {
         this.catalogCanvas.style.cursor = cursor;
     };
 
-    /**
-     * return dataURL string corresponding to the current view
-     */
-    View.prototype.getCanvasDataURL = async function (imgType, width, height, withLogo=true) {
+    View.prototype.getCanvasContext = async function (imgType, width, height, withLogo=true) {
         const loadImage = function (url) {
             return new Promise((resolve, reject) => {
                 const image = new Image()
@@ -480,9 +477,24 @@ export let View = (function () {
             ctx.drawImage(logo, offX, offY);
         }
 
+        return c;
+    }
+
+    /**
+     * return dataURL string corresponding to the current view
+     */
+    View.prototype.getCanvasDataURL = async function (imgType, width, height, withLogo=true) {
+        const c = await this.getCanvasContext(imgType, width, height, withLogo);
         return c.toDataURL(imgType);
     };
 
+    /**
+     * return ArrayBuffer corresponding to the current view
+     */
+    View.prototype.getCanvasBuffer = async function (imgType, width, height, withLogo=true) {
+        const c = await this.getCanvasContext(imgType, width, height, withLogo);
+        return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer;
+    }
 
     View.prototype.selectLayer = function (layer) {
         if (!this.imageLayers.has(layer)) {
