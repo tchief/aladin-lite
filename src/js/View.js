@@ -457,7 +457,6 @@ export let View = (function () {
         }
 
         imgType = imgType || "image/png";
-        withLogo = withLogo || true;
 
         const canvas = this.wasm.canvas();
 
@@ -493,7 +492,18 @@ export let View = (function () {
      */
     View.prototype.getCanvasBuffer = async function (imgType, width, height, withLogo=true) {
         const c = await this.getCanvasContext(imgType, width, height, withLogo);
-        return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer;
+        return new Promise((resolve, reject) => {
+            c.toBlob(blob => {
+                if (blob) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => resolve(reader.result);
+                    reader.onerror = () => reject(new Error('Error reading blob as ArrayBuffer'));
+                    reader.readAsArrayBuffer(blob);
+                } else {
+                    reject(new Error('Canvas toBlob failed'));
+                }
+            }, imgType);
+        });
     }
 
     View.prototype.selectLayer = function (layer) {
