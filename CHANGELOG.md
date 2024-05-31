@@ -1,5 +1,9 @@
 # Changelogs
 
+## Unreleased
+
+* [feat] Add new method `Aladin#getViewImageBuffer` to get the current view as a PNG buffer
+
 ## 3.3.3
 
 * [feat] UI: add HiPS basic filter that filters the `hipsList` given
