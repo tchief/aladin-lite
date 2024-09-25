@@ -146,7 +146,7 @@ export class Selector {
                         continue;
                     }
 
-                    if (o.intersectsBBox(x, y, w, h, view)) {
+                    if (o.intersectsBBox && o.intersectsBBox(x, y, w, h, view)) {
                         objList.push([o]);
                     }
                 }

@@ -146,6 +146,11 @@ export class PolySelect extends FSM {
 
         let finish = () => {
             // finish the selection
+            const numCoo = this.coos.length;
+            if (numCoo <= 1) {
+                this.dispatch('off');
+                return;
+            }
             let xMin = this.coos[0].x
             let yMin = this.coos[0].y
             let xMax = this.coos[0].x
@@ -219,7 +224,6 @@ export class PolySelect extends FSM {
                         mousedown
                     },
                     mousedown: {
-                        //mouseout,
                         mousemove,
                         draw,
                     },
