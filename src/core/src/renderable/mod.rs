@@ -14,8 +14,6 @@ use crate::tile_fetcher::TileFetcherQueue;
 
 use al_core::image::format::ChannelType;
 
-pub use catalog::Manager;
-
 use al_api::color::ColorRGB;
 use al_api::hips::HiPSCfg;
 use al_api::hips::ImageMetadata;
@@ -225,8 +223,6 @@ impl Layers {
             let cdid = self.ids.get(layer).unwrap_abort();
 
             if let Some(hips) = self.hipses.get(cdid) {
-                let hips_cfg = hips.get_config();
-
                 let allsky = hips.is_allsky();
                 let opaque = meta.opacity == 1.0;
 

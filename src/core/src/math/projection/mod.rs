@@ -22,7 +22,7 @@ pub mod domain;
 use domain::{basic, full::FullScreen};
 
 /* S <-> NDC space conversion methods */
-pub fn screen_to_ndc_space(
+pub(crate) fn screen_to_ndc_space(
     pos_screen_space: &XYScreen<f64>,
     camera: &CameraViewPort,
 ) -> XYNDC<f64> {
@@ -41,7 +41,7 @@ pub fn screen_to_ndc_space(
     )
 }
 
-pub fn ndc_to_screen_space(
+pub(crate) fn ndc_to_screen_space(
     pos_normalized_device: &XYNDC<f64>,
     camera: &CameraViewPort,
 ) -> XYScreen<f64> {
@@ -57,9 +57,9 @@ pub fn ndc_to_screen_space(
 }
 
 /* NDC <-> CLIP space conversion methods */
-pub fn clip_to_ndc_space(pos_clip_space: &XYClip<f64>, camera: &CameraViewPort) -> XYNDC<f64> {
+pub(crate) fn clip_to_ndc_space(pos_clip_space: &XYClip<f64>, camera: &CameraViewPort) -> XYNDC<f64> {
     let ndc_to_clip = camera.get_ndc_to_clip();
-    let clip_zoom_factor = camera.get_clip_zoom_factor();
+    let clip_zoom_factor = camera.get_zoom_factor();
 
     Vector2::new(
         pos_clip_space.x / (ndc_to_clip.x * clip_zoom_factor),
@@ -67,12 +67,12 @@ pub fn clip_to_ndc_space(pos_clip_space: &XYClip<f64>, camera: &CameraViewPort) 
     )
 }
 
-pub fn ndc_to_clip_space(
+pub(crate) fn ndc_to_clip_space(
     pos_normalized_device: &XYNDC<f64>,
     camera: &CameraViewPort,
 ) -> XYClip<f64> {
     let ndc_to_clip = camera.get_ndc_to_clip();
-    let clip_zoom_factor = camera.get_clip_zoom_factor();
+    let clip_zoom_factor = camera.get_zoom_factor();
 
     Vector2::new(
         pos_normalized_device.x * ndc_to_clip.x * clip_zoom_factor,
@@ -81,7 +81,7 @@ pub fn ndc_to_clip_space(
 }
 
 /* S <-> CLIP space conversion methods */
-pub fn clip_to_screen_space(
+pub(crate) fn clip_to_screen_space(
     pos_clip_space: &XYClip<f64>,
     camera: &CameraViewPort,
 ) -> XYScreen<f64> {
@@ -89,7 +89,7 @@ pub fn clip_to_screen_space(
     ndc_to_screen_space(&pos_normalized_device, camera)
 }
 
-pub fn screen_to_clip_space(
+pub(crate) fn screen_to_clip_space(
     pos_screen_space: &XYScreen<f64>,
     camera: &CameraViewPort,
 ) -> XYClip<f64> {
@@ -152,7 +152,7 @@ pub enum ProjectionType {
 
 use crate::math::lonlat::LonLat;
 impl ProjectionType {
-    pub fn north_pole_celestial_space(&self, camera: &CameraViewPort) -> LonLatT<f64> {
+    pub(crate) fn north_pole_celestial_space(&self, camera: &CameraViewPort) -> LonLatT<f64> {
         // This is always defined
         let np_world = self.north_pole_world_space();
 
@@ -168,7 +168,7 @@ impl ProjectionType {
     ///
     /// * ``pos_screen_space`` - The position in the screen pixel space (top-left of the screen being the origin
     /// * ``camera`` - The camera object
-    pub fn screen_to_world_space(
+    pub(crate) fn screen_to_world_space(
         &self,
         pos_screen_space: &XYScreen<f64>,
         camera: &CameraViewPort,
@@ -190,7 +190,7 @@ impl ProjectionType {
     ///
     /// * ``pos_screen_space`` - The position in the screen pixel space (top-left of the screen being the origin
     /// * ``camera`` - The camera object
-    pub fn screen_to_model_space(
+    pub(crate) fn screen_to_model_space(
         &self,
         pos_screen_space: &XYScreen<f64>,
         camera: &CameraViewPort,
@@ -199,7 +199,7 @@ impl ProjectionType {
             .map(|world_pos| camera.get_w2m() * world_pos)
     }
 
-    pub fn normalized_device_to_model_space(
+    pub(crate) fn normalized_device_to_model_space(
         &self,
         ndc_pos: &XYNDC<f64>,
         camera: &CameraViewPort,
@@ -208,7 +208,7 @@ impl ProjectionType {
             .map(|world_pos| camera.get_w2m() * world_pos)
     }
 
-    pub fn model_to_screen_space(
+    pub(crate) fn model_to_screen_space(
         &self,
         pos_model_space: &XYZWModel<f64>,
         camera: &CameraViewPort,
@@ -218,7 +218,7 @@ impl ProjectionType {
         self.world_to_screen_space(&pos_world_space, camera)
     }
 
-    pub fn icrs_celestial_to_screen_space(
+    pub(crate) fn icrs_celestial_to_screen_space(
         &self,
         icrs_celestial_pos: &XYZWModel<f64>,
         camera: &CameraViewPort,
@@ -227,7 +227,7 @@ impl ProjectionType {
             .map(|ndc_pos| crate::ndc_to_screen_space(&ndc_pos, camera))
     }
 
-    pub fn icrs_celestial_to_normalized_device_space(
+    pub(crate) fn icrs_celestial_to_normalized_device_space(
         &self,
         icrs_celestial_pos: &XYZWModel<f64>,
         camera: &CameraViewPort,
@@ -240,7 +240,7 @@ impl ProjectionType {
         self.world_to_normalized_device_space(&pos_world_space, camera)
     }
 
-    pub fn model_to_normalized_device_space(
+    pub(crate) fn model_to_normalized_device_space(
         &self,
         pos_model_space: &XYZWModel<f64>,
         camera: &CameraViewPort,
@@ -250,7 +250,7 @@ impl ProjectionType {
         self.world_to_normalized_device_space(&pos_world_space, camera)
     }
 
-    pub fn model_to_clip_space(
+    pub(crate) fn model_to_clip_space(
         &self,
         pos_model_space: &XYZWModel<f64>,
         camera: &CameraViewPort,
@@ -268,7 +268,7 @@ impl ProjectionType {
     ///
     /// * `x` - X mouse position in homogenous screen space (between [-1, 1])
     /// * `y` - Y mouse position in homogenous screen space (between [-1, 1])
-    pub fn world_to_normalized_device_space(
+    pub(crate) fn world_to_normalized_device_space(
         &self,
         pos_world_space: &XYZWWorld<f64>,
         camera: &CameraViewPort,
@@ -277,7 +277,7 @@ impl ProjectionType {
             .map(|pos_clip_space| clip_to_ndc_space(&pos_clip_space, camera))
     }
 
-    pub fn normalized_device_to_world_space(
+    pub(crate) fn normalized_device_to_world_space(
         &self,
         ndc_pos: &XYNDC<f64>,
         camera: &CameraViewPort,
@@ -286,7 +286,7 @@ impl ProjectionType {
         self.clip_to_world_space(&clip_pos)
     }
 
-    pub fn world_to_screen_space(
+    pub(crate) fn world_to_screen_space(
         &self,
         pos_world_space: &XYZWWorld<f64>,
         camera: &CameraViewPort,
@@ -295,25 +295,16 @@ impl ProjectionType {
             .map(|pos_normalized_device| ndc_to_screen_space(&pos_normalized_device, camera))
     }
 
-    /*pub(crate) fn is_allsky(&self) -> bool {
-        match self {
-            ProjectionType::Sin(_) | ProjectionType::Tan(_) => false,
-            //| ProjectionType::Feye(_)
-            //| ProjectionType::Ncp(_) => false,
-            _ => true,
-        }
-    }*/
-
-    pub fn bounds_size_ratio(&self) -> f64 {
+    pub(crate) const fn bounds_size_ratio(&self) -> f64 {
         match self {
             // Zenithal projections
             /* TAN,      Gnomonic projection        */
             ProjectionType::Tan(_) => 1.0,
-            /* STG,	     Stereographic projection   */
+            /* STG,         Stereographic projection   */
             ProjectionType::Stg(_) => 1.0,
-            /* SIN,	     Orthographic		        */
+            /* SIN,         Orthographic                       */
             ProjectionType::Sin(_) => 1.0,
-            /* ZEA,	     Equal-area 		        */
+            /* ZEA,         Equal-area                         */
             ProjectionType::Zea(_) => 1.0,
             /* FEYE,     Fish-eyes                  */
             //ProjectionType::Feye(_) => 1.0,
@@ -325,7 +316,6 @@ impl ProjectionType {
             //ProjectionType::Arc(_) => 1.0,
             /* NCP,                                 */
             //ProjectionType::Ncp(_) => 1.0,
-
             // Pseudo-cylindrical projections
             /* AIT,      Aitoff                     */
             ProjectionType::Ait(_) => 2.0,
@@ -335,7 +325,6 @@ impl ProjectionType {
             //ProjectionType::Par(_) => 2.0,
             // SFL,                                 */
             //ProjectionType::Sfl(_) => 2.0,
-
             // Cylindrical projections
             // MER,      Mercator                   */
             ProjectionType::Mer(_) => 1.0,
@@ -345,17 +334,15 @@ impl ProjectionType {
             //ProjectionType::Cea(_) => 1.0,
             // CYP,                                 */
             //ProjectionType::Cyp(_) => 1.0,
-
             // Conic projections
             // COD,                                 */
             //ProjectionType::Cod(_) => 1.0,
-
             // HEALPix hybrid projection
             //ProjectionType::Hpx(_) => 2.0,
         }
     }
 
-    pub fn aperture_start(&self) -> f64 {
+    pub(crate) const fn aperture_start(&self) -> f64 {
         match self {
             // Zenithal projections
             /* TAN,      Gnomonic projection        */
@@ -365,7 +352,8 @@ impl ProjectionType {
             /* SIN,	     Orthographic		        */
             ProjectionType::Sin(_) => 180.0,
             /* ZEA,	     Equal-area 		        */
-            ProjectionType::Zea(_) => 360.0,
+            // FIXME, investigate why 360.0 max aperture for ZEA projection does not work (black screen)
+            ProjectionType::Zea(_) => 359.999,
             /* FEYE,     Fish-eyes                  */
             //ProjectionType::Feye(_) => 190.0,
             /* AIR,                                 */
@@ -406,7 +394,7 @@ impl ProjectionType {
         }
     }
 
-    pub fn get_area(&self) -> &ProjDefType {
+    pub(crate) const fn get_area(&self) -> &ProjDefType {
         match self {
             // Zenithal projections
             /* TAN,      Gnomonic projection        */
@@ -656,7 +644,7 @@ impl UniformType for ProjectionType {
 use cgmath::Vector4;
 
 use mapproj::CanonicalProjection;
-pub trait Projection {
+pub(crate) trait Projection {
     /// Perform a clip to the world space deprojection
     ///
     /// # Arguments

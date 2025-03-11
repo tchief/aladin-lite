@@ -56,6 +56,7 @@ pub unsafe fn transmute_vec_to_u8<I>(mut s: Vec<I>) -> Vec<u8> {
     std::mem::transmute(s)
 }
 
+#[allow(dead_code)]
 pub unsafe fn transmute_vec<I, O>(mut s: Vec<I>) -> Result<Vec<O>, &'static str> {
     if std::mem::size_of::<I>() % std::mem::size_of::<O>() > 0 {
         Err("The input type is not a multiple of the output type")

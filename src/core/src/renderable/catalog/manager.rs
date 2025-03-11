@@ -179,7 +179,7 @@ impl Manager {
     }
 
     // Private method adding a catalog into the manager
-    pub fn add_catalog<P: Projection>(
+    fn add_catalog<P: Projection>(
         &mut self,
         name: String,
         sources: Box<[LonLatT<f32>]>,
@@ -204,7 +204,7 @@ impl Manager {
         // at depth 7
     }
 
-    pub fn remove_catalog<P: Projection>(
+    fn remove_catalog<P: Projection>(
         &mut self,
         name: String,
         camera: &mut CameraViewPort,
@@ -227,12 +227,11 @@ impl Manager {
         })
     }
 
-    pub fn update(&mut self, camera: &mut CameraViewPort) {
+    fn update(&mut self, camera: &mut CameraViewPort) {
         // Render only the sources in the current field of view
         // Cells that are of depth > 7 are not handled by the hashmap (limited to depth 7)
         // For these cells, we draw all the sources lying in the ancestor cell of depth 7 containing
         // this cell
-        //if camera.get_aperture() > P::RASTER_THRESHOLD_ANGLE {
         if camera.get_field_of_view().is_allsky() {
             let cells = crate::healpix::cell::ALLSKY_HPX_CELLS_D0;
 
@@ -249,7 +248,7 @@ impl Manager {
         }
     }
 
-    pub fn draw(
+    fn draw(
         &self,
         gl: &WebGlContext,
         shaders: &mut ShaderManager,
