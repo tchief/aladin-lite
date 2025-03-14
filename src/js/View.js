@@ -1175,7 +1175,7 @@ export let View = (function () {
                     // inside case
                     view.zoom.apply({
                         stop: newZoomFactor,
-                        duration: 200,
+                        duration: 100,
                         kind: 'zoomFactor'
                     });
                 };
