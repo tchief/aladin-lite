@@ -196,7 +196,7 @@ export class Location extends DOMElement {
 
         ALEvent.FRAME_CHANGED.listenedBy(aladin.aladinDiv, function (e) {
             let [ra, dec] = aladin.getRaDec();
-            let frame = e.detail.cooFrame;
+            let frame = aladin.getFrame();
 
             self.update({
                 ra, dec,
