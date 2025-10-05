@@ -94,7 +94,7 @@
     }
 
     .progress-bar {
-      width: 200px;
+      width: 100%;
       height: 6px;
       background: rgba(255, 255, 255, 0.2);
       border-radius: 3px;
@@ -110,8 +110,11 @@
 
     .step-indicator {
       display: flex;
-      gap: 8px;
       margin-top: 10px;
+      gap: 4px;
+      margin-top: 10px;
+      justify-content: space-between;
+      width: 100%;
     }
 
     .step-dot {
@@ -150,7 +153,7 @@
         <span id="stepFov">0</span>°
       </div>
     </div>
-    
+
     <!-- Progress section moved here -->
     <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.2);">
       <div style="font-size: 11px; opacity: 0.7; text-transform: uppercase; letter-spacing: 1px;">Tour Progress</div>
@@ -184,7 +187,7 @@
         projection: 'SIN',
         cooFrame: 'j2000d',
         target: '0 0',
-        showReticle: true,
+        showReticle: false,
         showZoomControl: true,
         showFullscreenControl: true,
         showLayersControl: true,
@@ -314,7 +317,7 @@
 
       // Create tour
       tour = new A.Tour(aladin, tourSteps, {
-        loop: false,
+        loop: true,
         defaultDuration: 4,
         autoStart: false,
         showUI: false,
@@ -326,6 +329,8 @@
           document.getElementById('prevBtn').style.display = 'inline-block';
           document.getElementById('nextBtn').style.display = 'inline-block';
           document.getElementById('totalSteps').textContent = tourSteps.length;
+
+          // Don't show empty initial state - will be updated by onStepChange
         },
         onStop: () => {
           document.getElementById('tourInfo').style.display = 'none';
@@ -368,13 +373,8 @@
           });
         },
         onComplete: () => {
-          setTimeout(() => {
-            if (confirm('Tour complete! Would you like to explore Mars again?')) {
-              tour.start();
-            } else {
-              tour.stop();
-            }
-          }, 2000);
+          // Just stop the tour, no alert
+          tour.stop();
         }
       });
 
@@ -392,6 +392,32 @@
       document.getElementById('stopBtn').addEventListener('click', () => tour.stop());
       document.getElementById('prevBtn').addEventListener('click', () => tour.previous());
       document.getElementById('nextBtn').addEventListener('click', () => tour.next());
+
+      // Keyboard support for arrow keys and space
+      document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (!tour.getIsPlaying()) {
+            tour.start();
+          } else if (tour.getIsPaused()) {
+            tour.resume();
+            document.getElementById('pauseBtn').innerHTML = 'Pause';
+          } else {
+            tour.pause();
+            document.getElementById('pauseBtn').innerHTML = 'Resume';
+          }
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          if (tour.getIsPlaying()) {
+            tour.previous();
+          }
+        } else if (e.code === 'ArrowRight') {
+          e.preventDefault();
+          if (tour.getIsPlaying()) {
+            tour.next();
+          }
+        }
+      });
     });
   </script>
 </body>

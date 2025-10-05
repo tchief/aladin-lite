@@ -60,7 +60,7 @@ const DEFAULT_ANIMATION = {
     zoomOutDuration: 2,
     zoomInDuration: 2,
     moveDuration: 3,
-    pauseDuration: 3000,
+    pauseDuration: 1500,
     defaultStepDuration: 4
 };
 
@@ -417,20 +417,23 @@ export class Tour {
      * Start the tour from the beginning or resume from pause
      */
     start() {
+        console.log('Tour.start() called');
         if (this.steps.length === 0) {
             console.warn('Tour has no steps to play');
             return;
         }
         
         if (this.isPaused) {
+            console.log('Tour is paused, resuming');
             this.resume();
             return;
         }
         
+        console.log('Tour: Starting with', this.steps.length, 'steps');
         // Reset to beginning for restart
         this.isPlaying = true;
         this.isPaused = false;
-        this.currentStepIndex = -1;
+        this.currentStepIndex = 0; // Start from 0, not -1
         
         // Update UI
         if (this.ui) {
@@ -443,10 +446,13 @@ export class Tour {
         }
         
         if (this.options.onStart) {
+            console.log('Tour: Calling onStart callback');
             this.options.onStart();
         }
         
-        this.next();
+        // Go directly to first step instead of calling next()
+        console.log('Tour: Going to step 0');
+        this.goToStep(0);
     }
     
     /**
@@ -520,10 +526,8 @@ export class Tour {
         
         this.isPaused = false;
         
-        // If we were in the middle of a step, continue to next
-        if (!this.animationInProgress) {
-            this.scheduleNextStep();
-        }
+        // Schedule next step after resuming
+        this.scheduleNextStep();
     }
     
     /**
@@ -534,8 +538,16 @@ export class Tour {
             return;
         }
         
+        // Cancel any pending animation
         if (this.animationInProgress) {
-            return;
+            this.aladin.stopAnimation();
+            this.animationInProgress = false;
+        }
+        
+        // Cancel any scheduled next step
+        if (this.playbackTimer) {
+            clearTimeout(this.playbackTimer);
+            this.playbackTimer = null;
         }
         
         // Leave current step
@@ -566,8 +578,20 @@ export class Tour {
      * Go to the previous step
      */
     previous() {
-        if (this.steps.length === 0 || this.animationInProgress) {
+        if (this.steps.length === 0) {
             return;
+        }
+        
+        // Cancel any pending animation
+        if (this.animationInProgress) {
+            this.aladin.stopAnimation();
+            this.animationInProgress = false;
+        }
+        
+        // Cancel any scheduled next step
+        if (this.playbackTimer) {
+            clearTimeout(this.playbackTimer);
+            this.playbackTimer = null;
         }
         
         // Leave current step
@@ -598,6 +622,7 @@ export class Tour {
      * @param {number} index - The step index
      */
     goToStep(index) {
+        console.log(`Tour.goToStep(${index}) called`);
         if (index < 0 || index >= this.steps.length) {
             console.warn(`Invalid step index: ${index}`);
             return;
@@ -605,17 +630,28 @@ export class Tour {
         
         // Cancel any pending step transition
         if (this.playbackTimer) {
+            console.log('Tour: Cancelling previous timer');
             clearTimeout(this.playbackTimer);
             this.playbackTimer = null;
         }
         
         const step = this.steps[index];
         const duration = step.duration || this.options.defaultDuration;
+        console.log(`Tour: Step ${index} - ${step.name}, duration: ${duration}`);
         
+        this.currentStepIndex = index; // Make sure index is set
         this.animationInProgress = true;
         
+        // Call step change callback immediately to update UI
+        if (this.options.onStepChange) {
+            console.log('Tour: Calling onStepChange callback');
+            this.options.onStepChange(index, step);
+        }
+        
         // Apply step configuration
+        console.log('Tour: Applying step configuration');
         this.applyStep(step, duration, () => {
+            console.log(`Tour: Step ${index} animation complete`);
             this.animationInProgress = false;
             
             // Call step enter callback
@@ -626,14 +662,12 @@ export class Tour {
             // Update UI
             this.updateUI();
             
-            // Call step change callback
-            if (this.options.onStepChange) {
-                this.options.onStepChange(index, step);
-            }
-            
-            // Schedule next step if playing
+            // Schedule next step if playing and not paused
             if (this.isPlaying && !this.isPaused) {
+                console.log('Tour: Scheduling next step');
                 this.scheduleNextStep();
+            } else {
+                console.log('Tour: Not scheduling next step (playing:', this.isPlaying, ', paused:', this.isPaused, ')');
             }
         });
     }
@@ -643,6 +677,7 @@ export class Tour {
      * @private
      */
     applyStep(step, duration, callback) {
+        console.log('Tour.applyStep() called for step:', step.name);
         // Get default FOV from first step if not specified
         const getDefaultFov = () => {
             // Find first step with FOV defined
@@ -656,27 +691,61 @@ export class Tour {
         
         const targetFov = step.fov !== undefined ? step.fov : getDefaultFov();
         const currentFov = this.aladin.getFov()[0];
+        console.log(`Tour: Current FOV: ${currentFov}, Target FOV: ${targetFov}`);
         
         // Check if we need complex animation (zoom out -> move -> zoom in)
         // Use complex animation if transitionFov is specified or if zooming in significantly
+        // But not if we're already at the transition FOV
         const needsComplexAnimation = step.ra !== undefined && 
                                      step.dec !== undefined && 
-                                     (step.transitionFov !== undefined || targetFov < currentFov * 0.5);
+                                     (step.transitionFov !== undefined || targetFov < currentFov * 0.5) &&
+                                     !(currentFov >= 179 && targetFov >= 179); // Skip complex animation if already zoomed out
+        
+        let hasAnimations = false;
         
         if (needsComplexAnimation) {
+            console.log('Tour: Using complex animation (zoom out -> move -> zoom in)');
+            hasAnimations = true;
+            
+            // Guard against multiple callback invocations
+            let callbackCalled = false;
+            const safeCallback = () => {
+                if (!callbackCalled && callback) {
+                    callbackCalled = true;
+                    console.log('Tour: Calling callback (guarded)');
+                    callback();
+                }
+            };
+            
+            // Additional guards for each animation stage
+            let zoomOutComplete = false;
+            let moveComplete = false;
+            let zoomInComplete = false;
+            
             // Complex animation sequence: zoom out -> move -> zoom in
             const zoomOutDuration = step.zoomOutDuration || this.options.zoomOutDuration;
             const moveDuration = step.moveDuration || this.options.moveDuration;
             const zoomInDuration = step.zoomInDuration || this.options.zoomInDuration;
             const transitionFov = step.transitionFov || this.options.transitionFov;
+            console.log(`Tour: Animation params - zoomOut: ${zoomOutDuration}s, move: ${moveDuration}s, zoomIn: ${zoomInDuration}s`);
             
             // Step 1: Zoom out
+            console.log(`Tour: Starting zoom out to FOV ${transitionFov}`);
             this.aladin.zoomToFoV(transitionFov, zoomOutDuration, () => {
+                if (zoomOutComplete) return; // Prevent multiple calls
+                zoomOutComplete = true;
+                console.log(`Tour: Zoom out complete, moving to RA: ${step.ra}, Dec: ${step.dec}`);
                 // Step 2: Move to new position
                 this.aladin.animateToRaDec(step.ra, step.dec, moveDuration, () => {
+                    if (moveComplete) return; // Prevent multiple calls
+                    moveComplete = true;
+                    console.log(`Tour: Move complete, zooming in to FOV ${targetFov}`);
                     // Step 3: Zoom in to target FOV
                     this.aladin.zoomToFoV(targetFov, zoomInDuration, () => {
-                        if (callback) callback();
+                        if (zoomInComplete) return; // Prevent multiple calls
+                        zoomInComplete = true;
+                        console.log('Tour: Complex animation complete');
+                        safeCallback();
                     });
                 });
             });
@@ -715,9 +784,11 @@ export class Tour {
                 }
             }
             
-            // If no animations, call callback immediately
-            if (animations.length === 0) {
-                if (callback) callback();
+            // If no animations in simple mode, call callback immediately
+            if (animations.length === 0 && callback) {
+                callback();
+            } else if (animations.length > 0) {
+                hasAnimations = true;
             }
         }
         
@@ -740,11 +811,9 @@ export class Tour {
             }
         }
         
-        // If no animations, call callback immediately
-        if (animations.length === 0) {
-            if (callback) {
-                callback();
-            }
+        // If no animations at all, call callback immediately
+        if (!hasAnimations && callback) {
+            callback();
         }
     }
     
@@ -755,10 +824,14 @@ export class Tour {
     scheduleNextStep() {
         // Wait a moment at each step before continuing
         const pauseDuration = this.options.pauseDuration;
+        console.log(`Tour: Scheduling next step in ${pauseDuration}ms`);
         
         this.playbackTimer = setTimeout(() => {
+            console.log('Tour: Timer triggered, calling next()');
             if (this.isPlaying && !this.isPaused) {
                 this.next();
+            } else {
+                console.log('Tour: Timer triggered but not advancing (playing:', this.isPlaying, ', paused:', this.isPaused, ')');
             }
         }, pauseDuration);
     }
