@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aladin Lite - Venus Tour</title>
+  <style>
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #1a1a1a 0%, #2d2d1f 100%);
+    }
+
+    #aladin-lite-div {
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="aladin-lite-div"></div>
+
+  <script type="module">
+    import A from '../src/js/A.js';
+
+    let aladin;
+    let tour;
+
+    A.init.then(() => {
+      aladin = A.aladin('#aladin-lite-div', {
+        fov: 180,
+        projection: 'SIN',
+        cooFrame: 'j2000d',
+        target: '0 0',
+        showReticle: true,
+        showZoomControl: true,
+        showFullscreenControl: true,
+        showLayersControl: true,
+        showGotoControl: false,
+        showShareControl: false,
+        showCatalog: false,
+        reticleColor: 'rgb(255, 193, 7)',
+        reticleSize: 32
+      });
+
+      // Set Venus survey (using a placeholder - replace with actual Venus survey if available)
+      aladin.setImageSurvey('P/DSS2/color');
+      
+      // Venus tour locations
+      const venusLocations = [
+        {
+          name: "Journey to Venus",
+          ra: 0,
+          dec: 0,
+          fov: 360,
+          description: "Prepare for an expedition to Earth's twin! Venus, the hottest planet in our solar system, awaits. Press Space to control the tour.",
+          duration: 3
+        },
+        {
+          name: "Welcome to Venus",
+          ra: 0,
+          dec: 0,
+          fov: 180,
+          description: "Venus, named after the Roman goddess of love and beauty. Despite its serene appearance, it's a world of extreme conditions with surface temperatures hot enough to melt lead."
+        },
+        {
+          name: "Aphrodite Terra",
+          ra: 105,
+          dec: -5,
+          fov: 25,
+          description: "The largest highland region on Venus, roughly the size of Africa. This massive plateau rises 3 km above the mean planetary radius and shows evidence of extensive volcanism."
+        },
+        {
+          name: "Ishtar Terra",
+          ra: 30,
+          dec: 70,
+          fov: 20,
+          description: "Venus's northern highland containing Maxwell Montes, the highest mountain on Venus at 11 km above mean planetary radius. It's higher than Mount Everest!"
+        },
+        {
+          name: "Beta Regio",
+          ra: 283,
+          dec: 25,
+          fov: 15,
+          description: "A volcanic highland region featuring two large shield volcanoes: Rhea Mons and Theia Mons. These volcanoes show signs of recent geological activity."
+        },
+        {
+          name: "Phoebe Regio",
+          ra: 283,
+          dec: -7,
+          fov: 18,
+          description: "A volcanic region connected to Beta Regio, forming part of a major rift system. The area shows extensive lava flows and volcanic domes."
+        },
+        {
+          name: "Alpha Regio",
+          ra: 0,
+          dec: -26,
+          fov: 12,
+          description: "The first feature identified on Venus by Earth-based radar. This highland region contains complex tessera terrain, indicating a geologically active past."
+        },
+        {
+          name: "Lakshmi Planum",
+          ra: 339,
+          dec: 69,
+          fov: 10,
+          description: "A high plateau surrounded by mountain ranges, similar to Tibet on Earth. It's thought to have formed from massive volcanic eruptions."
+        },
+        {
+          name: "Atalanta Planitia",
+          ra: 165,
+          dec: 65,
+          fov: 30,
+          description: "One of Venus's vast volcanic plains, smoother than any similar region on Earth. These plains cover about 80% of Venus's surface."
+        },
+        {
+          name: "Guinevere Planitia",
+          ra: 325,
+          dec: 22,
+          fov: 25,
+          description: "A low-lying plain that shows extensive volcanic and tectonic features. Many impact craters here have been modified by volcanic activity."
+        },
+        {
+          name: "Tour Complete",
+          ra: 0,
+          dec: 0,
+          fov: 180,
+          description: "Thank you for exploring Venus! Despite being our nearest planetary neighbor, Venus remains one of the most mysterious worlds in our solar system."
+        }
+      ];
+
+      // Create tour with Venus theme
+      tour = new A.Tour(aladin, venusLocations, {
+        loop: true,  // Circular tour by default
+        defaultDuration: 4,
+        autoStart: false,
+        tourTitle: 'Venus Cloud Tour',
+        showTourDesc: true,
+        showTourSteps: true,
+        showTourButtons: true,
+        uiTheme: 'venus',
+        transitionFov: 180,
+        zoomOutDuration: 2.5,
+        moveDuration: 3,
+        zoomInDuration: 2.5,
+        pauseDuration: 3500,
+        onStart: () => {
+          console.log('Venus tour started!');
+        },
+        onStepChange: (index, step) => {
+          console.log(`Step ${index + 1}: ${step.name}`);
+        },
+        onComplete: () => {
+          console.log('Venus tour completed!');
+        }
+      });
+
+      // Show instructions
+      const instructions = document.createElement('div');
+      instructions.style.cssText = `
+        position: absolute;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: linear-gradient(135deg, rgba(255, 193, 7, 0.9) 0%, rgba(255, 152, 0, 0.9) 100%);
+        color: white;
+        padding: 15px 30px;
+        border-radius: 25px;
+        font-weight: bold;
+        z-index: 1000;
+        box-shadow: 0 4px 20px rgba(255, 193, 7, 0.3);
+      `;
+      instructions.textContent = 'Press SPACE to start the Venus tour!';
+      document.body.appendChild(instructions);
+
+      // Remove instructions after first interaction
+      const removeInstructions = () => {
+        if (instructions.parentNode) {
+          instructions.style.transition = 'opacity 0.5s';
+          instructions.style.opacity = '0';
+          setTimeout(() => instructions.remove(), 500);
+        }
+      };
+
+      document.addEventListener('keydown', removeInstructions, { once: true });
+      document.addEventListener('click', removeInstructions, { once: true });
+
+      // Add a simple parameter panel to demonstrate customization
+      const paramPanel = document.createElement('div');
+      paramPanel.style.cssText = `
+        position: absolute;
+        bottom: 20px;
+        right: 20px;
+        background: rgba(0, 0, 0, 0.8);
+        color: #ffc107;
+        padding: 15px;
+        border-radius: 10px;
+        font-size: 12px;
+        z-index: 999;
+        max-width: 200px;
+      `;
+      paramPanel.innerHTML = `
+        <div style="margin-bottom: 10px; font-weight: bold;">Tour Settings:</div>
+        <label style="display: block; margin: 5px 0;">
+          <input type="checkbox" id="loopToggle" checked> Loop tour
+        </label>
+        <label style="display: block; margin: 5px 0;">
+          <input type="checkbox" id="descToggle" checked> Show descriptions
+        </label>
+        <label style="display: block; margin: 5px 0;">
+          <input type="checkbox" id="stepsToggle" checked> Show step counter
+        </label>
+        <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #666;">
+          <small>Tip: Press SPACE to start/pause</small>
+        </div>
+      `;
+      document.body.appendChild(paramPanel);
+
+      // Handle settings changes
+      document.getElementById('loopToggle').addEventListener('change', (e) => {
+        tour.options.loop = e.target.checked;
+      });
+
+      document.getElementById('descToggle').addEventListener('change', (e) => {
+        const descElem = document.querySelector('.aladin-tour-description');
+        if (descElem) {
+          descElem.style.display = e.target.checked ? 'block' : 'none';
+        }
+      });
+
+      document.getElementById('stepsToggle').addEventListener('change', (e) => {
+        const progressElem = document.querySelector('.aladin-tour-progress');
+        if (progressElem) {
+          progressElem.style.display = e.target.checked ? 'block' : 'none';
+        }
+      });
+    });
+  </script>
+</body>
+
+</html>

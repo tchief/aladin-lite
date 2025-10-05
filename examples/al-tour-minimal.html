@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aladin Lite - Minimal Tour Example</title>
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        #aladin-lite-div {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div id="aladin-lite-div"></div>
+    
+    <script type="module">
+        import A from '../src/js/A.js';
+        
+        A.init.then(() => {
+            // Initialize Aladin
+            const aladin = A.aladin('#aladin-lite-div', {
+                fov: 180,
+                projection: 'SIN',
+                cooFrame: 'j2000d',
+                target: '0 0'
+            });
+            
+            // Set Mars survey
+            const mars = aladin.createImageSurvey('Mars', 'Mars', 'https://alasky.u-strasbg.fr/Planets/Mars_Viking_MDIM21/', 'j2000', 5);
+            aladin.setImageSurvey(mars);
+            
+            // Define tour steps - just the essential data
+            const tourSteps = [
+                { name: "Welcome to Mars", ra: 0, dec: 0, fov: 180, description: "The Red Planet awaits!" },
+                { name: "Olympus Mons", ra: 226.2, dec: 18.65, fov: 5, transitionFov: 180, description: "The largest volcano in the solar system." },
+                { name: "Valles Marineris", ra: 284, dec: -14, fov: 15, transitionFov: 180, description: "Mars' grand canyon system." },
+                { name: "Hellas Planitia", ra: 70, dec: -42.5, fov: 20, transitionFov: 180, description: "A massive impact basin." },
+                { name: "North Polar Ice Cap", ra: 0, dec: 85, fov: 25, transitionFov: 180, description: "Water ice and CO2 frost." },
+                { name: "Complete View", ra: 0, dec: 0, fov: 180, description: "Tour complete!" }
+            ];
+            
+            // Create tour with built-in UI - that's it!
+            const tour = new A.Tour(aladin, tourSteps, {
+                showUI: true,           // Use built-in UI
+                uiTheme: 'mars',        // Mars color theme
+                autoStart: false,       // Don't start automatically
+                loop: true,             // Loop the tour
+                transitionFov: 180,     // Zoom out to full planet between steps
+                zoomOutDuration: 3,     // Smooth animations
+                zoomInDuration: 3,
+                moveDuration: 3,
+                pauseDuration: 3000     // 3 seconds pause at each location
+            });
+            
+            // That's it! The tour is ready with full UI controls.
+            // No need to create buttons or handle events - it's all built in.
+        });
+    </script>
+</body>
+</html>

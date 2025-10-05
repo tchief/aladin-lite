@@ -54,6 +54,16 @@
  * @property {Function} [onComplete] - Callback when tour completes
  */
 
+// Default animation parameters
+const DEFAULT_ANIMATION = {
+    transitionFov: 180,
+    zoomOutDuration: 2,
+    zoomInDuration: 2,
+    moveDuration: 3,
+    pauseDuration: 3000,
+    defaultStepDuration: 4
+};
+
 export class Tour {
     /**
      * Creates a new Tour instance
@@ -65,13 +75,25 @@ export class Tour {
         this.aladin = aladin;
         this.steps = steps;
         this.options = {
-            loop: options.loop || false,
-            defaultDuration: options.defaultDuration || 5,
+            loop: options.loop !== undefined ? options.loop : true, // Default true for circular tour
+            defaultDuration: options.defaultDuration || DEFAULT_ANIMATION.defaultStepDuration,
             autoStart: options.autoStart || false,
+            transitionFov: options.transitionFov || DEFAULT_ANIMATION.transitionFov,
+            zoomOutDuration: options.zoomOutDuration || DEFAULT_ANIMATION.zoomOutDuration,
+            zoomInDuration: options.zoomInDuration || DEFAULT_ANIMATION.zoomInDuration,
+            moveDuration: options.moveDuration || DEFAULT_ANIMATION.moveDuration,
+            pauseDuration: options.pauseDuration || DEFAULT_ANIMATION.pauseDuration,
             onStart: options.onStart,
             onStop: options.onStop,
             onStepChange: options.onStepChange,
-            onComplete: options.onComplete
+            onComplete: options.onComplete,
+            showUI: options.showUI !== false, // Default true
+            uiTheme: options.uiTheme || options.theme || 'default', // Support both uiTheme and theme
+            tourTitle: options.tourTitle || 'Interactive Tour',
+            showTourDesc: options.showTourDesc !== false, // Default true
+            showTourSteps: options.showTourSteps !== false, // Default true
+            showTourButtons: options.showTourButtons !== false, // Default true
+            customTheme: options.customTheme || null // Allow fully custom theme
         };
         
         this.currentStepIndex = -1;
@@ -80,8 +102,278 @@ export class Tour {
         this.playbackTimer = null;
         this.animationInProgress = false;
         
+        // Create UI if enabled
+        if (this.options.showUI) {
+            this.createUI();
+        }
+        
+        // Add keyboard listener for space key
+        this.setupKeyboardListener();
+        
         if (this.options.autoStart && this.steps.length > 0) {
             this.start();
+        }
+    }
+    
+    /**
+     * Setup keyboard listener for tour control
+     * @private
+     */
+    setupKeyboardListener() {
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (!this.isPlaying) {
+                    this.start();
+                } else if (this.isPaused) {
+                    this.resume();
+                } else {
+                    this.pause();
+                }
+            }
+        });
+    }
+    
+    /**
+     * Create tour UI components
+     * @private
+     */
+    createUI() {
+        const container = this.aladin.aladinDiv;
+        if (!container) {
+            console.warn('Tour: Aladin container not found, cannot create UI');
+            return;
+        }
+        
+        // Add default styles
+        const styleId = 'aladin-tour-styles';
+        if (!document.getElementById(styleId)) {
+            const style = document.createElement('style');
+            style.id = styleId;
+            style.textContent = this.getUIStyles();
+            document.head.appendChild(style);
+        }
+        
+        // Create controls
+        const controls = document.createElement('div');
+        controls.className = 'aladin-tour-controls';
+        controls.style.display = this.options.showTourButtons ? 'flex' : 'none';
+        controls.innerHTML = `
+            <button class="aladin-tour-btn" id="aladin-tour-start">Start Tour</button>
+            <button class="aladin-tour-btn" id="aladin-tour-pause" style="display:none">Pause</button>
+            <button class="aladin-tour-btn" id="aladin-tour-stop" style="display:none">Stop</button>
+            <button class="aladin-tour-btn" id="aladin-tour-prev" style="display:none">Previous</button>
+            <button class="aladin-tour-btn" id="aladin-tour-next" style="display:none">Next</button>
+        `;
+        container.appendChild(controls);
+        
+        // Create info panel
+        const info = document.createElement('div');
+        info.className = 'aladin-tour-info';
+        info.style.display = 'none';
+        info.innerHTML = `
+            <h3 class="aladin-tour-title">${this.options.tourTitle}</h3>
+            ${this.options.showTourDesc ? '<p class="aladin-tour-description"></p>' : ''}
+            ${this.options.showTourSteps ? `
+            <div class="aladin-tour-progress">
+                <span class="aladin-tour-step-num">Step 1 of ${this.steps.length}</span>
+                <div class="aladin-tour-progress-bar">
+                    <div class="aladin-tour-progress-fill"></div>
+                </div>
+            </div>` : ''}
+        `;
+        container.appendChild(info);
+        
+        // Store references
+        this.ui = {
+            controls,
+            info,
+            startBtn: controls.querySelector('#aladin-tour-start'),
+            pauseBtn: controls.querySelector('#aladin-tour-pause'),
+            stopBtn: controls.querySelector('#aladin-tour-stop'),
+            prevBtn: controls.querySelector('#aladin-tour-prev'),
+            nextBtn: controls.querySelector('#aladin-tour-next'),
+            title: info.querySelector('.aladin-tour-title'),
+            description: this.options.showTourDesc ? info.querySelector('.aladin-tour-description') : null,
+            stepNum: this.options.showTourSteps ? info.querySelector('.aladin-tour-step-num') : null,
+            progressFill: this.options.showTourSteps ? info.querySelector('.aladin-tour-progress-fill') : null
+        };
+        
+        // Attach event listeners
+        this.ui.startBtn.addEventListener('click', () => this.start());
+        this.ui.pauseBtn.addEventListener('click', () => {
+            if (this.isPaused) {
+                this.resume();
+                this.ui.pauseBtn.textContent = 'Pause';
+            } else {
+                this.pause();
+                this.ui.pauseBtn.textContent = 'Resume';
+            }
+        });
+        this.ui.stopBtn.addEventListener('click', () => this.stop());
+        this.ui.prevBtn.addEventListener('click', () => this.previous());
+        this.ui.nextBtn.addEventListener('click', () => this.next());
+    }
+    
+    /**
+     * Get UI styles based on theme
+     * @private
+     */
+    getUIStyles() {
+        const themes = {
+            default: {
+                primaryGradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                hoverShadow: 'rgba(102, 126, 234, 0.4)',
+                infoBg: 'linear-gradient(135deg, rgba(0,0,0,0.9) 0%, rgba(50,0,50,0.9) 100%)',
+                titleColor: '#667eea'
+            },
+            mars: {
+                primaryGradient: 'linear-gradient(135deg, rgba(139, 69, 69, 0.9) 0%, rgba(160, 82, 45, 0.9) 100%)',
+                hoverShadow: 'rgba(139, 69, 69, 0.3)',
+                infoBg: 'linear-gradient(135deg, rgba(0,0,0,0.9) 0%, rgba(50,0,0,0.9) 100%)',
+                titleColor: '#d97f7f'
+            },
+            venus: {
+                primaryGradient: 'linear-gradient(135deg, rgba(255, 193, 7, 0.9) 0%, rgba(255, 152, 0, 0.9) 100%)',
+                hoverShadow: 'rgba(255, 193, 7, 0.4)',
+                infoBg: 'linear-gradient(135deg, rgba(0,0,0,0.9) 0%, rgba(60,40,0,0.9) 100%)',
+                titleColor: '#ffc107'
+            },
+            moon: {
+                primaryGradient: 'linear-gradient(135deg, rgba(192, 192, 192, 0.9) 0%, rgba(128, 128, 128, 0.9) 100%)',
+                hoverShadow: 'rgba(192, 192, 192, 0.4)',
+                infoBg: 'linear-gradient(135deg, rgba(0,0,0,0.9) 0%, rgba(40,40,40,0.9) 100%)',
+                titleColor: '#c0c0c0'
+            },
+            jupiter: {
+                primaryGradient: 'linear-gradient(135deg, rgba(205, 133, 63, 0.9) 0%, rgba(184, 134, 11, 0.9) 100%)',
+                hoverShadow: 'rgba(205, 133, 63, 0.4)',
+                infoBg: 'linear-gradient(135deg, rgba(0,0,0,0.9) 0%, rgba(50,30,10,0.9) 100%)',
+                titleColor: '#cd853f'
+            },
+            saturn: {
+                primaryGradient: 'linear-gradient(135deg, rgba(255, 215, 0, 0.9) 0%, rgba(218, 165, 32, 0.9) 100%)',
+                hoverShadow: 'rgba(255, 215, 0, 0.4)',
+                infoBg: 'linear-gradient(135deg, rgba(0,0,0,0.9) 0%, rgba(50,40,0,0.9) 100%)',
+                titleColor: '#ffd700'
+            }
+        };
+        
+        // Allow custom theme to override or use predefined theme
+        let theme;
+        if (this.options.customTheme) {
+            // Merge custom theme with default as fallback
+            theme = { ...themes.default, ...this.options.customTheme };
+        } else {
+            theme = themes[this.options.uiTheme] || themes.default;
+        }
+        
+        return `
+            .aladin-tour-controls {
+                position: absolute;
+                bottom: 60px;
+                left: 50%;
+                transform: translateX(-50%);
+                display: flex;
+                gap: 15px;
+                background: rgba(0, 0, 0, 0.8);
+                padding: 15px;
+                border-radius: 10px;
+                z-index: 1000;
+                max-width: 90%;
+            }
+            .aladin-tour-btn {
+                padding: 12px 24px;
+                background: ${theme.primaryGradient};
+                color: white;
+                border: none;
+                border-radius: 5px;
+                cursor: pointer;
+                font-size: 14px;
+                font-weight: bold;
+                transition: all 0.3s ease;
+            }
+            .aladin-tour-btn:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 20px ${theme.hoverShadow};
+            }
+            .aladin-tour-btn:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+            .aladin-tour-info {
+                position: absolute;
+                top: 60px;
+                right: 60px;
+                background: ${theme.infoBg};
+                color: white;
+                padding: 20px;
+                border-radius: 10px;
+                max-width: 350px;
+                z-index: 1000;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            }
+            .aladin-tour-title {
+                margin-top: 0;
+                color: ${theme.titleColor};
+                font-size: 24px;
+            }
+            .aladin-tour-description {
+                line-height: 1.6;
+                color: #e0e0e0;
+                margin: 15px 0;
+            }
+            .aladin-tour-progress {
+                margin-top: 15px;
+                padding-top: 15px;
+                border-top: 1px solid rgba(255,255,255,0.2);
+            }
+            .aladin-tour-step-num {
+                font-size: 12px;
+                opacity: 0.8;
+            }
+            .aladin-tour-progress-bar {
+                width: 100%;
+                height: 4px;
+                background: rgba(255, 255, 255, 0.2);
+                border-radius: 2px;
+                margin-top: 10px;
+                overflow: hidden;
+            }
+            .aladin-tour-progress-fill {
+                height: 100%;
+                background: ${theme.primaryGradient};
+                transition: width 0.3s ease;
+                width: 0%;
+            }
+        `;
+    }
+    
+    /**
+     * Update UI state
+     * @private
+     */
+    updateUI() {
+        if (!this.ui) return;
+        
+        const step = this.getCurrentStep();
+        const index = this.getCurrentStepIndex();
+        
+        // Update info
+        if (step) {
+            if (this.ui.title) {
+                // Keep the tour title, don't change it per step
+            }
+            if (this.ui.description) {
+                this.ui.description.innerHTML = `<strong>${step.name || `Location ${index + 1}`}</strong><br>${step.description || ''}`;
+            }
+            if (this.ui.stepNum) {
+                this.ui.stepNum.textContent = `Step ${index + 1} of ${this.steps.length}`;
+            }
+            if (this.ui.progressFill) {
+                const progress = ((index + 1) / this.steps.length) * 100;
+                this.ui.progressFill.style.width = progress + '%';
+            }
         }
     }
     
@@ -135,9 +427,20 @@ export class Tour {
             return;
         }
         
+        // Reset to beginning for restart
         this.isPlaying = true;
         this.isPaused = false;
         this.currentStepIndex = -1;
+        
+        // Update UI
+        if (this.ui) {
+            this.ui.info.style.display = 'block';
+            this.ui.startBtn.style.display = 'none';
+            this.ui.pauseBtn.style.display = 'inline-block';
+            this.ui.stopBtn.style.display = 'inline-block';
+            this.ui.prevBtn.style.display = 'inline-block';
+            this.ui.nextBtn.style.display = 'inline-block';
+        }
         
         if (this.options.onStart) {
             this.options.onStart();
@@ -170,6 +473,18 @@ export class Tour {
         
         this.currentStepIndex = -1;
         this.animationInProgress = false;
+        
+        // Update UI
+        if (this.ui) {
+            this.ui.info.style.display = 'none';
+            this.ui.startBtn.style.display = 'inline-block';
+            this.ui.startBtn.textContent = 'Start Tour'; // Keep consistent text
+            this.ui.pauseBtn.style.display = 'none';
+            this.ui.pauseBtn.textContent = 'Pause'; // Reset pause button text
+            this.ui.stopBtn.style.display = 'none';
+            this.ui.prevBtn.style.display = 'none';
+            this.ui.nextBtn.style.display = 'none';
+        }
         
         if (this.options.onStop) {
             this.options.onStop();
@@ -308,6 +623,9 @@ export class Tour {
                 step.onEnter(index);
             }
             
+            // Update UI
+            this.updateUI();
+            
             // Call step change callback
             if (this.options.onStepChange) {
                 this.options.onStepChange(index, step);
@@ -347,10 +665,10 @@ export class Tour {
         
         if (needsComplexAnimation) {
             // Complex animation sequence: zoom out -> move -> zoom in
-            const zoomOutDuration = step.zoomOutDuration || 2; // 2 seconds default (doubled for smoother animation)
-            const moveDuration = step.moveDuration || duration || this.options.defaultDuration;
-            const zoomInDuration = step.zoomInDuration || 2; // 2 seconds default (doubled for smoother animation)
-            const transitionFov = step.transitionFov || Math.max(currentFov, targetFov * 10, 30); // Intermediate FOV
+            const zoomOutDuration = step.zoomOutDuration || this.options.zoomOutDuration;
+            const moveDuration = step.moveDuration || this.options.moveDuration;
+            const zoomInDuration = step.zoomInDuration || this.options.zoomInDuration;
+            const transitionFov = step.transitionFov || this.options.transitionFov;
             
             // Step 1: Zoom out
             this.aladin.zoomToFoV(transitionFov, zoomOutDuration, () => {
@@ -436,7 +754,7 @@ export class Tour {
      */
     scheduleNextStep() {
         // Wait a moment at each step before continuing
-        const pauseDuration = 3000; // 3 seconds pause at each step (default)
+        const pauseDuration = this.options.pauseDuration;
         
         this.playbackTimer = setTimeout(() => {
             if (this.isPlaying && !this.isPaused) {
@@ -456,6 +774,9 @@ export class Tour {
         if (this.options.onComplete) {
             this.options.onComplete();
         }
+        
+        // Stop and reset UI
+        this.stop();
     }
     
     /**

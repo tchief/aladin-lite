@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aladin Lite - Simple Tour Demo</title>
+  <style>
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+    }
+
+    #aladin-lite-div {
+      width: 100%;
+      height: 100%;
+    }
+
+    .tour-selector {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      background: rgba(0, 0, 0, 0.8);
+      color: white;
+      padding: 15px;
+      border-radius: 10px;
+      z-index: 1001;
+    }
+
+    .tour-selector select {
+      padding: 8px;
+      margin-left: 10px;
+      border-radius: 5px;
+      background: #333;
+      color: white;
+      border: 1px solid #666;
+      cursor: pointer;
+    }
+
+    .info-box {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.8);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 20px;
+      z-index: 1000;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="aladin-lite-div"></div>
+
+  <div class="tour-selector">
+    <label>
+      Select Tour:
+      <select id="tourSelect">
+        <option value="galaxy">Galaxy Tour</option>
+        <option value="nebula">Nebula Tour</option>
+        <option value="custom">Custom Tour</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="info-box">
+    Press <strong>SPACE</strong> to start/pause tour | Use buttons to control
+  </div>
+
+  <script type="module">
+    import A from '../src/js/A.js';
+
+    let aladin;
+    let currentTour;
+
+    A.init.then(() => {
+      aladin = A.aladin('#aladin-lite-div', {
+        fov: 60,
+        projection: 'SIN',
+        cooFrame: 'j2000d',
+        target: 'M31',
+        showReticle: true,
+        showZoomControl: true,
+        showFullscreenControl: true,
+        showLayersControl: true,
+        showGotoControl: true,
+        showShareControl: false,
+        showCatalog: false
+      });
+
+      // Define different tour configurations
+      const tours = {
+        galaxy: {
+          title: 'Galaxy Tour',
+          theme: 'default',
+          loop: true,
+          steps: [
+            {
+              name: "Starting Journey",
+              ra: 10.68,
+              dec: 41.27,
+              fov: 180,
+              description: "Beginning our tour through famous galaxies. Press Space to pause/resume anytime.",
+              duration: 3
+            },
+            {
+              name: "Andromeda Galaxy (M31)",
+              ra: 10.68,
+              dec: 41.27,
+              fov: 3,
+              description: "Our nearest major galactic neighbor, located 2.5 million light-years away."
+            },
+            {
+              name: "Triangulum Galaxy (M33)",
+              ra: 23.46,
+              dec: 30.66,
+              fov: 1.5,
+              description: "The third-largest galaxy in our Local Group, known for its spiral structure."
+            },
+            {
+              name: "Whirlpool Galaxy (M51)",
+              ra: 202.47,
+              dec: 47.20,
+              fov: 0.5,
+              description: "A classic spiral galaxy interacting with a smaller companion galaxy."
+            },
+            {
+              name: "Sombrero Galaxy (M104)",
+              ra: 189.99,
+              dec: -11.62,
+              fov: 0.3,
+              description: "Famous for its bright nucleus and large central bulge."
+            }
+          ]
+        },
+        nebula: {
+          title: 'Nebula Explorer',
+          theme: 'default',
+          loop: true,
+          showTourDesc: true,
+          showTourSteps: true,
+          showTourButtons: true,
+          steps: [
+            {
+              name: "Nebula Journey Begins",
+              ra: 83.82,
+              dec: -5.39,
+              fov: 90,
+              description: "Exploring the most beautiful nebulae in our galaxy.",
+              duration: 3
+            },
+            {
+              name: "Orion Nebula (M42)",
+              ra: 83.82,
+              dec: -5.39,
+              fov: 1,
+              description: "A stellar nursery where new stars are being born."
+            },
+            {
+              name: "Eagle Nebula (M16)",
+              ra: 274.7,
+              dec: -13.78,
+              fov: 0.5,
+              description: "Home to the famous 'Pillars of Creation'."
+            },
+            {
+              name: "Ring Nebula (M57)",
+              ra: 283.40,
+              dec: 33.03,
+              fov: 0.05,
+              description: "A planetary nebula formed from a dying star."
+            },
+            {
+              name: "Crab Nebula (M1)",
+              ra: 83.63,
+              dec: 22.01,
+              fov: 0.1,
+              description: "The remnant of a supernova observed in 1054 AD."
+            }
+          ]
+        },
+        custom: {
+          title: 'Custom Sky Tour',
+          theme: 'default',
+          loop: false,
+          showTourDesc: false,  // Hide description
+          showTourSteps: true,
+          showTourButtons: true,
+          steps: [
+            {
+              name: "Custom Tour Start",
+              ra: 266.42,
+              dec: -29.00,
+              fov: 60,
+              description: "A customized tour with hidden descriptions.",
+              duration: 2
+            },
+            {
+              name: "Galactic Center",
+              ra: 266.42,
+              dec: -29.00,
+              fov: 5,
+              description: "The center of our Milky Way galaxy."
+            },
+            {
+              name: "North Celestial Pole",
+              ra: 0,
+              dec: 90,
+              fov: 10,
+              description: "The point around which the northern sky appears to rotate."
+            },
+            {
+              name: "South Celestial Pole",
+              ra: 0,
+              dec: -90,
+              fov: 10,
+              description: "The southern counterpart of the celestial pole."
+            }
+          ]
+        }
+      };
+
+      // Function to create and start a tour
+      function createTour(tourType) {
+        // Stop current tour if exists
+        if (currentTour) {
+          currentTour.stop();
+        }
+
+        const tourConfig = tours[tourType];
+        
+        currentTour = new A.Tour(aladin, tourConfig.steps, {
+          loop: tourConfig.loop,
+          defaultDuration: 4,
+          autoStart: false,
+          tourTitle: tourConfig.title,
+          uiTheme: tourConfig.theme,
+          showTourDesc: tourConfig.showTourDesc !== false,
+          showTourSteps: tourConfig.showTourSteps !== false,
+          showTourButtons: tourConfig.showTourButtons !== false,
+          transitionFov: 180,
+          zoomOutDuration: 2,
+          moveDuration: 2.5,
+          zoomInDuration: 2,
+          pauseDuration: 3000
+        });
+
+        console.log(`Created ${tourConfig.title} with ${tourConfig.steps.length} steps`);
+      }
+
+      // Initialize with galaxy tour
+      createTour('galaxy');
+
+      // Handle tour selection
+      document.getElementById('tourSelect').addEventListener('change', (e) => {
+        createTour(e.target.value);
+      });
+
+      // Hide info box after a few seconds
+      setTimeout(() => {
+        const infoBox = document.querySelector('.info-box');
+        if (infoBox) {
+          infoBox.style.transition = 'opacity 1s';
+          infoBox.style.opacity = '0';
+          setTimeout(() => infoBox.remove(), 1000);
+        }
+      }, 5000);
+    });
+  </script>
+</body>
+
+</html>

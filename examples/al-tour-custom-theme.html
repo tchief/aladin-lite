@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aladin Lite - Custom Theme Tour</title>
+  <style>
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+    }
+
+    #aladin-lite-div {
+      width: 100%;
+      height: 100%;
+    }
+
+    .theme-selector {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      background: rgba(0, 0, 0, 0.8);
+      color: white;
+      padding: 15px;
+      border-radius: 10px;
+      z-index: 1001;
+    }
+
+    button {
+      margin: 5px;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+
+<body>
+  <div id="aladin-lite-div"></div>
+
+  <div class="theme-selector">
+    <h3 style="margin-top: 0;">Theme Examples</h3>
+    <button id="defaultTheme" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white;">Default</button>
+    <button id="marsTheme" style="background: linear-gradient(135deg, #8b4545, #a0522d); color: white;">Mars</button>
+    <button id="venusTheme" style="background: linear-gradient(135deg, #ffc107, #ff9800); color: white;">Venus</button>
+    <button id="moonTheme" style="background: linear-gradient(135deg, #c0c0c0, #808080); color: white;">Moon</button>
+    <button id="jupiterTheme" style="background: linear-gradient(135deg, #cd853f, #b8860b); color: white;">Jupiter</button>
+    <button id="saturnTheme" style="background: linear-gradient(135deg, #ffd700, #daa520); color: black;">Saturn</button>
+    <button id="customTheme" style="background: linear-gradient(135deg, #00ff00, #0000ff); color: white;">Custom</button>
+  </div>
+
+  <script type="module">
+    import A from '../src/js/A.js';
+
+    let aladin;
+    let currentTour;
+
+    A.init.then(() => {
+      aladin = A.aladin('#aladin-lite-div', {
+        fov: 60,
+        projection: 'SIN',
+        cooFrame: 'j2000d',
+        target: 'M42',
+        showReticle: true,
+        showZoomControl: true,
+        showFullscreenControl: true,
+        showLayersControl: true
+      });
+
+      // Sample tour steps
+      const tourSteps = [
+        {
+          name: "Tour Start",
+          ra: 83.82,
+          dec: -5.39,
+          fov: 90,
+          description: "Welcome to our themed tour demonstration!",
+          duration: 3
+        },
+        {
+          name: "Orion Nebula",
+          ra: 83.82,
+          dec: -5.39,
+          fov: 1,
+          description: "The Orion Nebula - a stellar nursery."
+        },
+        {
+          name: "Horsehead Nebula",
+          ra: 85.25,
+          dec: -2.46,
+          fov: 0.5,
+          description: "The iconic Horsehead Nebula."
+        },
+        {
+          name: "Pleiades",
+          ra: 56.87,
+          dec: 24.10,
+          fov: 3,
+          description: "The Seven Sisters star cluster."
+        },
+        {
+          name: "Tour End",
+          ra: 83.82,
+          dec: -5.39,
+          fov: 60,
+          description: "Thank you for joining our tour!"
+        }
+      ];
+
+      // Function to create tour with different themes
+      function createTour(themeName, customTheme = null) {
+        if (currentTour) {
+          currentTour.stop();
+        }
+
+        const options = {
+          loop: true,
+          defaultDuration: 4,
+          autoStart: false,
+          tourTitle: `${themeName.charAt(0).toUpperCase() + themeName.slice(1)} Theme Tour`,
+          showTourDesc: true,
+          showTourSteps: true,
+          showTourButtons: true,
+          transitionFov: 180,
+          zoomOutDuration: 2,
+          moveDuration: 2.5,
+          zoomInDuration: 2,
+          pauseDuration: 3000
+        };
+
+        // Set theme
+        if (customTheme) {
+          options.customTheme = customTheme;
+        } else {
+          options.uiTheme = themeName;
+        }
+
+        currentTour = new A.Tour(aladin, tourSteps, options);
+        console.log(`Created tour with ${themeName} theme`);
+      }
+
+      // Theme button handlers
+      document.getElementById('defaultTheme').addEventListener('click', () => {
+        createTour('default');
+      });
+
+      document.getElementById('marsTheme').addEventListener('click', () => {
+        createTour('mars');
+      });
+
+      document.getElementById('venusTheme').addEventListener('click', () => {
+        createTour('venus');
+      });
+
+      document.getElementById('moonTheme').addEventListener('click', () => {
+        createTour('moon');
+      });
+
+      document.getElementById('jupiterTheme').addEventListener('click', () => {
+        createTour('jupiter');
+      });
+
+      document.getElementById('saturnTheme').addEventListener('click', () => {
+        createTour('saturn');
+      });
+
+      document.getElementById('customTheme').addEventListener('click', () => {
+        // Example of fully custom theme
+        const customTheme = {
+          primaryGradient: 'linear-gradient(135deg, #00ff00 0%, #0000ff 100%)',
+          hoverShadow: 'rgba(0, 255, 0, 0.4)',
+          infoBg: 'linear-gradient(135deg, rgba(0,50,0,0.9) 0%, rgba(0,0,50,0.9) 100%)',
+          titleColor: '#00ff88'
+        };
+        createTour('custom', customTheme);
+      });
+
+      // Initialize with default theme
+      createTour('default');
+
+      // Show instructions
+      const instructions = document.createElement('div');
+      instructions.style.cssText = `
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.8);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 20px;
+        z-index: 1000;
+      `;
+      instructions.innerHTML = `
+        <strong>Instructions:</strong> Click a theme button above, then press <strong>SPACE</strong> to start the tour!
+      `;
+      document.body.appendChild(instructions);
+    });
+  </script>
+</body>
+
+</html>

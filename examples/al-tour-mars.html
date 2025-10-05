@@ -59,7 +59,7 @@
 
     .tour-info {
       position: absolute;
-      top: 30px;
+      top: 100px;
       right: 30px;
       background: linear-gradient(135deg, rgba(0, 0, 0, 0.9) 0%, rgba(50, 0, 0, 0.9) 100%);
       color: white;
@@ -81,7 +81,8 @@
       color: #e0e0e0;
     }
 
-    .tour-progress {
+    /* Removed separate tour-progress styles as it's integrated */
+    .tour-progress-old {
       position: absolute;
       top: 30px;
       left: 30px;
@@ -135,16 +136,6 @@
 <body>
   <div id="aladin-lite-div"></div>
 
-  <div class="tour-progress" id="tourProgress" style="display: none;">
-    <div style="font-size: 12px; opacity: 0.8;">MARS EXPLORATION TOUR</div>
-    <div style="font-weight: bold; margin-top: 5px;">
-      Step <span id="currentStep">1</span> of <span id="totalSteps">8</span>
-    </div>
-    <div class="progress-bar">
-      <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
-    </div>
-    <div class="step-indicator" id="stepIndicator"></div>
-  </div>
 
   <div class="tour-info" id="tourInfo" style="display: none;">
     <h2 id="stepName">Tour Step</h2>
@@ -158,6 +149,18 @@
       <div style="font-family: monospace; margin-top: 5px;">
         <span id="stepFov">0</span>°
       </div>
+    </div>
+    
+    <!-- Progress section moved here -->
+    <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.2);">
+      <div style="font-size: 11px; opacity: 0.7; text-transform: uppercase; letter-spacing: 1px;">Tour Progress</div>
+      <div style="font-weight: bold; margin-top: 8px; font-size: 14px;">
+        Step <span id="currentStep">1</span> of <span id="totalSteps">8</span>
+      </div>
+      <div class="progress-bar" style="margin-top: 10px;">
+        <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+      </div>
+      <div class="step-indicator" id="stepIndicator" style="margin-top: 10px;"></div>
     </div>
   </div>
 
@@ -189,7 +192,8 @@
         showShareControl: false,
         showCatalog: false,
         reticleColor: 'rgb(255, 107, 107)',
-        reticleSize: 32
+        reticleSize: 32,
+        showUI: false
       });
 
       // Set Mars survey
@@ -293,7 +297,7 @@
           duration: 3
         }
       ];
-      
+
       // Merge common parameters with each location
       const tourSteps = marsLocations.map(location => ({
         ...commonStepParams,
@@ -313,9 +317,9 @@
         loop: false,
         defaultDuration: 4,
         autoStart: false,
+        showUI: false,
         onStart: () => {
           document.getElementById('tourInfo').style.display = 'block';
-          document.getElementById('tourProgress').style.display = 'block';
           document.getElementById('startBtn').style.display = 'none';
           document.getElementById('pauseBtn').style.display = 'inline-block';
           document.getElementById('stopBtn').style.display = 'inline-block';
@@ -325,7 +329,6 @@
         },
         onStop: () => {
           document.getElementById('tourInfo').style.display = 'none';
-          document.getElementById('tourProgress').style.display = 'none';
           document.getElementById('startBtn').style.display = 'inline-block';
           document.getElementById('startBtn').textContent = 'Restart Tour';
           document.getElementById('pauseBtn').style.display = 'none';
