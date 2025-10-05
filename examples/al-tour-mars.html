@@ -315,8 +315,8 @@
         stepIndicatorDiv.appendChild(dot);
       });
 
-      // Create tour
-      tour = new A.Tour(aladin, tourSteps, {
+      // Create tour (make it global for debugging)
+      window.tour = tour = new A.Tour(aladin, tourSteps, {
         loop: true,
         defaultDuration: 4,
         autoStart: false,
@@ -393,16 +393,27 @@
       document.getElementById('prevBtn').addEventListener('click', () => tour.previous());
       document.getElementById('nextBtn').addEventListener('click', () => tour.next());
 
-      // Keyboard support for arrow keys and space
+      // Keyboard support for arrow keys and space  
       document.addEventListener('keydown', (e) => {
         if (e.code === 'Space') {
           e.preventDefault();
+          
           if (!tour.getIsPlaying()) {
+            // Tour not started yet - start it paused
             tour.start();
+            // Start paused by immediately pausing after starting
+            setTimeout(() => {
+              if (!tour.getIsPaused()) {
+                tour.pause();
+                document.getElementById('pauseBtn').innerHTML = 'Resume';
+              }
+            }, 50);
           } else if (tour.getIsPaused()) {
+            // Tour is paused - resume it
             tour.resume();
             document.getElementById('pauseBtn').innerHTML = 'Pause';
           } else {
+            // Tour is playing - pause it
             tour.pause();
             document.getElementById('pauseBtn').innerHTML = 'Resume';
           }

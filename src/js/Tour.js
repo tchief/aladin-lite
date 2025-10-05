@@ -501,15 +501,28 @@ export class Tour {
      * Pause the tour
      */
     pause() {
+        console.log('Tour.pause() called, current state:', {
+            isPlaying: this.isPlaying,
+            isPaused: this.isPaused
+        });
+        
         if (!this.isPlaying || this.isPaused) {
+            console.log('Tour.pause() - already paused or not playing, returning');
             return;
         }
         
         this.isPaused = true;
+        console.log('Tour.pause() - set isPaused to true');
         
+        // Cancel any scheduled timers
         if (this.playbackTimer) {
             clearTimeout(this.playbackTimer);
             this.playbackTimer = null;
+        }
+        
+        if (this.animationCompleteTimer) {
+            clearTimeout(this.animationCompleteTimer);
+            this.animationCompleteTimer = null;
         }
         
         // Pause any ongoing animations
@@ -525,6 +538,7 @@ export class Tour {
         }
         
         this.isPaused = false;
+        console.log('Tour.resume() - set isPaused to false');
         
         // Schedule next step after resuming
         this.scheduleNextStep();
@@ -650,25 +664,30 @@ export class Tour {
         
         // Apply step configuration
         console.log('Tour: Applying step configuration');
+        
+        // Wrap callback in setTimeout to ensure it's always async
+        // This prevents issues when animation completes synchronously
         this.applyStep(step, duration, () => {
-            console.log(`Tour: Step ${index} animation complete`);
-            this.animationInProgress = false;
-            
-            // Call step enter callback
-            if (step.onEnter) {
-                step.onEnter(index);
-            }
-            
-            // Update UI
-            this.updateUI();
-            
-            // Schedule next step if playing and not paused
-            if (this.isPlaying && !this.isPaused) {
-                console.log('Tour: Scheduling next step');
-                this.scheduleNextStep();
-            } else {
-                console.log('Tour: Not scheduling next step (playing:', this.isPlaying, ', paused:', this.isPaused, ')');
-            }
+            this.animationCompleteTimer = setTimeout(() => {
+                console.log(`Tour: Step ${index} animation complete, isPaused=${this.isPaused}`);
+                this.animationInProgress = false;
+                
+                // Call step enter callback
+                if (step.onEnter) {
+                    step.onEnter(index);
+                }
+                
+                // Update UI
+                this.updateUI();
+                
+                // Schedule next step if playing and not paused
+                if (this.isPlaying && !this.isPaused) {
+                    console.log('Tour: Scheduling next step');
+                    this.scheduleNextStep();
+                } else {
+                    console.log('Tour: Not scheduling next step (playing:', this.isPlaying, ', paused:', this.isPaused, ')');
+                }
+            }, 0); // Execute on next tick
         });
     }
     
@@ -822,9 +841,16 @@ export class Tour {
      * @private
      */
     scheduleNextStep() {
+        // Don't schedule if paused
+        if (this.isPaused) {
+            console.log('Tour: Not scheduling next step - tour is paused');
+            return;
+        }
+        
         // Wait a moment at each step before continuing
         const pauseDuration = this.options.pauseDuration;
-        console.log(`Tour: Scheduling next step in ${pauseDuration}ms`);
+        console.log(`Tour: Scheduling next step in ${pauseDuration}ms, isPaused=${this.isPaused}`);
+        console.trace('scheduleNextStep called from:');
         
         this.playbackTimer = setTimeout(() => {
             console.log('Tour: Timer triggered, calling next()');
