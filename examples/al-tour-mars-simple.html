@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aladin Lite - Mars Tour (Simple)</title>
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        #aladin-lite-div {
+            width: 100%;
+            height: 100%;
+        }
+        .tour-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 1000;
+        }
+        .tour-controls button {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid #333;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .tour-controls button:hover {
+            background: rgba(255, 255, 255, 1);
+        }
+        .tour-info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            max-width: 300px;
+            z-index: 1000;
+        }
+        .tour-info h3 {
+            margin-top: 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="aladin-lite-div"></div>
+    
+    <div class="tour-info" id="tourInfo" style="display: none;">
+        <h3 id="stepName">Tour Step</h3>
+        <p id="stepDescription">Description</p>
+    </div>
+    
+    <div class="tour-controls">
+        <button id="startBtn">Start Tour</button>
+        <button id="pauseBtn" style="display: none;">Pause</button>
+        <button id="stopBtn" style="display: none;">Stop</button>
+        <button id="prevBtn" style="display: none;">Previous</button>
+        <button id="nextBtn" style="display: none;">Next</button>
+    </div>
+    
+    <script type="module">
+        import A from '../src/js/A.js';
+        
+        let aladin;
+        let tour;
+        
+        // Initialize Aladin Lite with Mars Viking survey
+        A.init.then(() => {
+            aladin = A.aladin('#aladin-lite-div', {
+                fov: 180,
+                projection: 'SIN',
+                cooFrame: 'j2000d',
+                target: '0 0',
+                showReticle: false,
+                showZoomControl: true,
+                showFullscreenControl: true,
+                showLayersControl: true,
+                showGotoControl: false,
+                showShareControl: false,
+                showCatalog: false,
+                reticleColor: 'rgb(178, 50, 178)',
+                reticleSize: 28
+            });
+            
+            // Set Mars survey
+            var mars = aladin.createImageSurvey('Mars', 'Mars', 'https://alasky.u-strasbg.fr/Planets/Mars_Viking_MDIM21/', 'j2000', 5);
+            aladin.setImageSurvey(mars);
+            
+            // Tour steps for Mars with major features
+            // Using transitionFov: 90 to always zoom out to see whole planet
+            const tourSteps = [
+                {
+                    name: "Olympus Mons",
+                    ra: 226.2,
+                    dec: 18.65,
+                    fov: 5,
+                    transitionFov: 180,
+                    zoomOutDuration: 3,
+                    moveDuration: 3,
+                    zoomInDuration: 3,
+                    description: "The largest volcano in the solar system, standing 21 km high.",
+                    duration: 3
+                },
+                {
+                    name: "Valles Marineris",
+                    ra: 284,
+                    dec: -14,
+                    fov: 15,
+                    transitionFov: 180,
+                    zoomOutDuration: 3,
+                    moveDuration: 3,
+                    zoomInDuration: 3,
+                    description: "A vast canyon system that runs along the Martian equator.",
+                    duration: 3
+                },
+                {
+                    name: "Hellas Planitia",
+                    ra: 70,
+                    dec: -42.5,
+                    fov: 20,
+                    transitionFov: 180,
+                    zoomOutDuration: 3,
+                    moveDuration: 3,
+                    zoomInDuration: 3,
+                    description: "A huge impact crater in the southern hemisphere of Mars.",
+                    duration: 3
+                },
+                {
+                    name: "Tharsis Montes",
+                    ra: 247,
+                    dec: 1,
+                    fov: 25,
+                    transitionFov: 180,
+                    zoomOutDuration: 3,
+                    moveDuration: 3,
+                    zoomInDuration: 3,
+                    description: "A volcanic plateau with three large shield volcanoes.",
+                    duration: 3
+                },
+                {
+                    name: "Polar Ice Cap (North)",
+                    ra: 0,
+                    dec: 85,
+                    fov: 30,
+                    transitionFov: 180,
+                    zoomOutDuration: 3,
+                    moveDuration: 3,
+                    zoomInDuration: 3,
+                    description: "The northern polar ice cap, composed of water ice and dry ice.",
+                    duration: 3
+                },
+                {
+                    name: "Chryse Planitia",
+                    ra: 320,
+                    dec: 20,
+                    fov: 15,
+                    transitionFov: 180,
+                    zoomOutDuration: 3,
+                    moveDuration: 3,
+                    zoomInDuration: 3,
+                    description: "The landing site of Viking 1 and Mars Pathfinder.",
+                    duration: 3
+                },
+                {
+                    name: "Elysium Mons",
+                    ra: 147,
+                    dec: 25,
+                    fov: 10,
+                    transitionFov: 180,
+                    zoomOutDuration: 3,
+                    moveDuration: 3,
+                    zoomInDuration: 3,
+                    description: "The second largest volcanic region on Mars.",
+                    duration: 3
+                },
+                {
+                    name: "Full Mars View",
+                    ra: 0,
+                    dec: 0,
+                    fov: 180,
+                    transitionFov: 180,
+                    description: "Complete view of the Red Planet.",
+                    duration: 2
+                }
+            ];
+            
+            // Create tour with options
+            tour = new A.Tour(aladin, tourSteps, {
+                loop: true,
+                defaultDuration: 3,
+                autoStart: false,
+                onStart: () => {
+                    document.getElementById('tourInfo').style.display = 'block';
+                    document.getElementById('startBtn').style.display = 'none';
+                    document.getElementById('pauseBtn').style.display = 'inline-block';
+                    document.getElementById('stopBtn').style.display = 'inline-block';
+                    document.getElementById('prevBtn').style.display = 'inline-block';
+                    document.getElementById('nextBtn').style.display = 'inline-block';
+                },
+                onStop: () => {
+                    document.getElementById('tourInfo').style.display = 'none';
+                    document.getElementById('startBtn').style.display = 'inline-block';
+                    document.getElementById('pauseBtn').style.display = 'none';
+                    document.getElementById('stopBtn').style.display = 'none';
+                    document.getElementById('prevBtn').style.display = 'none';
+                    document.getElementById('nextBtn').style.display = 'none';
+                },
+                onStepChange: (index, step) => {
+                    document.getElementById('stepName').textContent = step.name || `Location ${index + 1}`;
+                    document.getElementById('stepDescription').textContent = step.description || '';
+                }
+            });
+            
+            // Control buttons
+            document.getElementById('startBtn').addEventListener('click', () => tour.start());
+            document.getElementById('pauseBtn').addEventListener('click', () => {
+                if (tour.getIsPaused()) {
+                    tour.resume();
+                    document.getElementById('pauseBtn').textContent = 'Pause';
+                } else {
+                    tour.pause();
+                    document.getElementById('pauseBtn').textContent = 'Resume';
+                }
+            });
+            document.getElementById('stopBtn').addEventListener('click', () => tour.stop());
+            document.getElementById('prevBtn').addEventListener('click', () => tour.previous());
+            document.getElementById('nextBtn').addEventListener('click', () => tour.next());
+        });
+    </script>
+</body>
+</html>

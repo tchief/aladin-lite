@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Aladin Lite - Tour Simple</title>
+</head>
+<body>
+    <div id="aladin-lite-div" style="width: 800px; height: 600px;"></div>
+    <div style="margin: 20px;">
+        <button id="startBtn">Start Tour</button>
+        <button id="stopBtn">Stop Tour</button>
+        <button id="nextBtn">Next Step</button>
+        <div id="info"></div>
+    </div>
+    
+    <script type="text/javascript" src="../dist/aladin.umd.cjs"></script>
+    <script type="text/javascript">
+        // Wait for script to load
+        setTimeout(function() {
+            if (typeof A !== 'undefined' && A.init) {
+                A.init.then(function() {
+                    var aladin = A.aladin('#aladin-lite-div', {
+                        survey: "P/DSS2/color",
+                        fov: 60,
+                        target: "M31"
+                    });
+                    
+                    // Check if Tour is available
+                    if (A.Tour) {
+                        console.log('Tour class found!');
+                        
+                        var tourSteps = [
+                            { name: "M31", ra: 10.6847, dec: 41.2687, fov: 3.0, duration: 3 },
+                            { name: "M42", ra: 83.8186, dec: -5.3911, fov: 1.0, duration: 3 },
+                            { name: "M51", ra: 202.4696, dec: 47.1952, fov: 0.5, duration: 3 }
+                        ];
+                        
+                        // Try to create tour through aladin instance
+                        if (aladin.createTour) {
+                            var tour = aladin.createTour(tourSteps, {
+                                loop: true,
+                                onStepChange: function(index, step) {
+                                    document.getElementById('info').innerHTML = 'Step ' + (index + 1) + ': ' + step.name;
+                                }
+                            });
+                            
+                            document.getElementById('startBtn').onclick = function() { tour.start(); };
+                            document.getElementById('stopBtn').onclick = function() { tour.stop(); };
+                            document.getElementById('nextBtn').onclick = function() { tour.next(); };
+                        } else {
+                            console.log('createTour method not found on aladin instance');
+                        }
+                    } else {
+                        console.log('Tour class not found in A');
+                    }
+                }).catch(function(err) {
+                    console.error('Init error:', err);
+                });
+            } else {
+                console.error('A or A.init not found');
+            }
+        }, 100);
+    </script>
+</body>
+</html>

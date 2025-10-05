@@ -42,6 +42,7 @@ import { Coo } from "./libs/astro/coo.js";
 import { URLBuilder } from "./URLBuilder.js";
 import { Footprint } from './Footprint.js';
 import { Aladin } from "./Aladin.js";
+import { Tour } from "./Tour.js";
 import { ActionButton } from "./gui/Widgets/ActionButton.js";
 import { Box } from "./gui/Widgets/Box.js";
 import { AladinUtils } from "./AladinUtils.js";
@@ -1010,6 +1011,15 @@ A.box = function(options) {
  * @returns {AladinUtils} Returns a new box window object.
  */
 A.Utils = AladinUtils;
+
+/**
+ * Tour class for creating interactive tours through astronomical objects
+ * @name A.Tour
+ * @memberof A
+ * @class
+ * @see Tour
+ */
+A.Tour = Tour;
 
 /**
  * Initializes the Aladin Lite library, checking for WebGL2 support.

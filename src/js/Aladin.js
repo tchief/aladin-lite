@@ -75,6 +75,7 @@ import { CooFrame } from "./gui/Input/CooFrame";
 import { Circle } from "./shapes/Circle";
 import { Ellipse } from "./shapes/Ellipse";
 import { Polyline } from "./shapes/Polyline";
+import { Tour } from "./Tour";
 
 /**
  * @typedef {Object} AladinOptions
@@ -3194,6 +3195,72 @@ aladin.displayFITS(
         ALEvent.UPDATE_CMAP_LIST.dispatchedTo(this.aladinDiv, {
             cmaps: this.getListOfColormaps()
         });
+    };
+
+    /**
+     * Create a new tour for navigating through astronomical objects
+     * 
+     * @memberof Aladin
+     * @param {Array} steps - Array of tour steps, each containing ra, dec, fov, name, description etc.
+     * @param {Object} [options={}] - Tour configuration options
+     * @param {boolean} [options.loop=false] - Whether to loop the tour
+     * @param {number} [options.defaultDuration=5] - Default transition duration in seconds
+     * @param {boolean} [options.autoStart=false] - Whether to start automatically
+     * @param {Function} [options.onStart] - Callback when tour starts
+     * @param {Function} [options.onStop] - Callback when tour stops
+     * @param {Function} [options.onStepChange] - Callback when step changes
+     * @param {Function} [options.onComplete] - Callback when tour completes
+     * @returns {Tour} The created Tour instance
+     * 
+     * @example
+     * const tour = aladin.createTour([
+     *     {
+     *         name: "M31 - Andromeda Galaxy",
+     *         ra: 10.6847,
+     *         dec: 41.2687,
+     *         fov: 2.0,
+     *         description: "The nearest major galaxy to the Milky Way"
+     *     },
+     *     {
+     *         name: "M42 - Orion Nebula", 
+     *         ra: 83.8186,
+     *         dec: -5.3911,
+     *         fov: 1.0,
+     *         description: "A diffuse nebula in the constellation of Orion"
+     *     }
+     * ], {
+     *     loop: true,
+     *     defaultDuration: 3,
+     *     onStepChange: (index, step) => {
+     *         console.log(`Now viewing: ${step.name}`);
+     *     }
+     * });
+     * 
+     * tour.start();
+     */
+    Aladin.prototype.createTour = function(steps, options) {
+        return new Tour(this, steps, options);
+    };
+
+    /**
+     * Start a tour with the given steps
+     * Convenience method that creates and immediately starts a tour
+     * 
+     * @memberof Aladin
+     * @param {Array} steps - Array of tour steps
+     * @param {Object} [options={}] - Tour configuration options
+     * @returns {Tour} The created and started Tour instance
+     * 
+     * @example
+     * aladin.startTour([
+     *     { name: "NGC 1365", ra: 53.4015, dec: -36.1404, fov: 0.5 },
+     *     { name: "NGC 6946", ra: 308.7180, dec: 60.1539, fov: 0.3 }
+     * ]);
+     */
+    Aladin.prototype.startTour = function(steps, options) {
+        const tour = this.createTour(steps, options);
+        tour.start();
+        return tour;
     };
 
     return Aladin;

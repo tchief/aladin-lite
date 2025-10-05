@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Aladin Lite - Tour with UMD</title>
+    <script type="text/javascript" src="../dist/aladin.umd.cjs"></script>
+</head>
+<body>
+    <div id="aladin-lite-div" style="width: 800px; height: 600px;"></div>
+    <button id="startBtn">Start Tour</button>
+    
+    <script type="text/javascript">
+        console.log('A object:', A);
+        console.log('A.init:', A.init);
+        
+        if (A && A.init) {
+            A.init.then(() => {
+                console.log('Init completed');
+                const aladin = A.aladin('#aladin-lite-div', {
+                    survey: "P/DSS2/color",
+                    fov: 60,
+                    target: "M31"
+                });
+                
+                console.log('Aladin instance:', aladin);
+                console.log('createTour method:', aladin.createTour);
+                
+                if (aladin.createTour) {
+                    const tour = aladin.createTour([
+                        { name: "M31", ra: 10.6847, dec: 41.2687, fov: 3.0, duration: 3 },
+                        { name: "M42", ra: 83.8186, dec: -5.3911, fov: 1.0, duration: 3 }
+                    ], { loop: true });
+                    
+                    document.getElementById('startBtn').onclick = () => tour.start();
+                }
+            });
+        }
+    </script>
+</body>
+</html>

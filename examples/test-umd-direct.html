@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Test UMD Direct</title>
+</head>
+<body>
+    <h1>Check console</h1>
+    <div id="aladin-lite-div" style="width: 800px; height: 600px;"></div>
+    
+    <script src="../dist/aladin.umd.cjs"></script>
+    <script>
+        console.log('Script loaded');
+        console.log('window.A:', window.A);
+        console.log('typeof A:', typeof A);
+        
+        // Try to access A after a delay
+        setTimeout(function() {
+            console.log('After timeout:');
+            console.log('window.A:', window.A);
+            console.log('typeof A:', typeof A);
+            
+            if (typeof A !== 'undefined') {
+                console.log('A exists!');
+                console.log('A.init:', A.init);
+                console.log('A.aladin:', A.aladin);
+                
+                if (A.init) {
+                    console.log('Trying to use A.init...');
+                    A.init.then(function() {
+                        console.log('Init completed!');
+                        
+                        if (A.aladin) {
+                            var aladin = A.aladin('#aladin-lite-div', {
+                                survey: "P/DSS2/color",
+                                fov: 60,
+                                target: "M31"
+                            });
+                            console.log('Aladin created:', aladin);
+                        }
+                    }).catch(function(err) {
+                        console.error('Init error:', err);
+                    });
+                }
+            } else {
+                console.error('A is still undefined');
+            }
+        }, 1000);
+    </script>
+</body>
+</html>

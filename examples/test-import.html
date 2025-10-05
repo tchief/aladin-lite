@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Test Import</title>
+    <script type="module">
+        import A from '../src/js/A.js';
+        
+        console.log('A object:', A);
+        console.log('A.init:', A.init);
+        console.log('Type of A.init:', typeof A.init);
+        
+        if (A.init && typeof A.init.then === 'function') {
+            console.log('A.init is a promise');
+            A.init.then(() => {
+                console.log('Init completed!');
+                console.log('A.aladin:', A.aladin);
+            }).catch(err => {
+                console.error('Init error:', err);
+            });
+        } else {
+            console.log('A.init is not a promise or does not exist');
+        }
+    </script>
+</head>
+<body>
+    <h1>Check console for output</h1>
+</body>
+</html>

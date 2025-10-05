@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Aladin Lite - Tour Test</title>
+    <script type="module">
+        import A from '../src/js/A.js';
+        
+        A.init.then(() => {
+            console.log('A.init completed');
+            console.log('A object:', A);
+            
+            const aladin = A.aladin('#aladin-lite-div', {
+                survey: "P/DSS2/color",
+                fov: 60,
+                target: "M31"
+            });
+            
+            console.log('Aladin instance:', aladin);
+            console.log('createTour method:', aladin.createTour);
+            
+            // Simple test tour
+            const tourSteps = [
+                { name: "M31", ra: 10.6847, dec: 41.2687, fov: 3.0, duration: 3 },
+                { name: "M42", ra: 83.8186, dec: -5.3911, fov: 1.0, duration: 3 }
+            ];
+            
+            if (aladin.createTour) {
+                const tour = aladin.createTour(tourSteps, {
+                    loop: true,
+                    onStepChange: (index, step) => {
+                        console.log(`Step ${index + 1}: ${step.name}`);
+                    }
+                });
+                
+                console.log('Tour created:', tour);
+                
+                // Start button
+                document.getElementById('startBtn').addEventListener('click', () => {
+                    tour.start();
+                    console.log('Tour started');
+                });
+            } else {
+                console.error('createTour method not found!');
+            }
+        }).catch(err => {
+            console.error('Error initializing A:', err);
+        });
+    </script>
+</head>
+<body>
+    <div id="aladin-lite-div" style="width: 800px; height: 600px; margin: 20px;"></div>
+    <button id="startBtn">Start Tour</button>
+</body>
+</html>

@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Aladin Lite - Tour Example</title>
+    <link rel="icon" type="image/x-icon" href="https://aladin.cds.unistra.fr/aladin-logo-square.svg">
+    <script type="module">
+        import A from '../src/js/A.js';
+
+        let aladin;
+        let tour;
+        
+        A.init.then(() => {
+            console.log('A.init completed');
+            console.log('A.aladin:', A.aladin);
+            aladin = A.aladin('#aladin-lite-div', {
+                survey: "P/DSS2/color",
+                fov: 60,
+                target: "0 0",
+                cooFrame: 'ICRS',
+                showReticle: true,
+                showCooGrid: true
+            });
+
+            // Define tour steps with various astronomical objects
+            const tourSteps = [
+                {
+                    name: "M31 - Andromeda Galaxy",
+                    ra: 10.6847,
+                    dec: 41.2687,
+                    fov: 10.0,  // Встановлюємо початковий fov більш віддалений
+                    duration: 4,
+                    description: "The Andromeda Galaxy is the nearest major galaxy to the Milky Way"
+                },
+                {
+                    name: "M42 - Orion Nebula",
+                    ra: 83.8186,
+                    dec: -5.3911,
+                    // fov: 1.0,
+                    duration: 4,
+                    description: "A diffuse emission nebula situated in the Milky Way"
+                },
+                {
+                    name: "M51 - Whirlpool Galaxy",
+                    ra: 202.4696,
+                    dec: 47.1952,
+                    // fov: 0.5,
+                    duration: 4,
+                    description: "An interacting grand-design spiral galaxy"
+                },
+                {
+                    name: "NGC 7293 - Helix Nebula",
+                    ra: 337.4104,
+                    dec: -20.8373,
+                    // fov: 0.5,
+                    duration: 4,
+                    description: "A large planetary nebula, often referred to as the Eye of God"
+                },
+                {
+                    name: "M45 - Pleiades",
+                    ra: 56.8710,
+                    dec: 24.1053,
+                    fov: 5.0,  // Змінюємо fov для Плеяд
+                    duration: 4,
+                    description: "An open star cluster containing hot blue stars"
+                },
+                {
+                    name: "NGC 6543 - Cat's Eye Nebula",
+                    ra: 269.6392,
+                    dec: 66.6330,
+                    // fov: 0.1,
+                    duration: 4,
+                    description: "A planetary nebula with a very complex structure"
+                },
+                {
+                    name: "M13 - Hercules Globular Cluster",
+                    ra: 250.4235,
+                    dec: 36.4613,
+                    // fov: 0.5,
+                    duration: 4,
+                    description: "A globular cluster of several hundred thousand stars"
+                },
+                {
+                    name: "NGC 1365 - Great Barred Spiral Galaxy",
+                    ra: 53.4015,
+                    dec: -36.1404,
+                    // fov: 0.3,
+                    duration: 4,
+                    description: "A double-barred spiral galaxy in the Fornax cluster"
+                }
+            ];
+
+            // Create the tour
+            console.log('Creating tour, aladin:', aladin);
+            console.log('aladin.createTour:', aladin.createTour);
+            tour = aladin.createTour(tourSteps, {
+                loop: true,
+                defaultDuration: 3,
+                onStart: () => {
+                    console.log('Tour started');
+                    updateStatus('Tour started');
+                    updateButtons();
+                },
+                onStop: () => {
+                    console.log('Tour stopped');
+                    updateStatus('Tour stopped');
+                    updateButtons();
+                },
+                onStepChange: (index, step) => {
+                    console.log(`Step ${index + 1}: ${step.name}`);
+                    updateStepInfo(index, step);
+                },
+                onComplete: () => {
+                    console.log('Tour completed');
+                    updateStatus('Tour completed');
+                }
+            });
+
+            // Set up control buttons
+            document.getElementById('startBtn').addEventListener('click', () => {
+                tour.start();
+            });
+
+            document.getElementById('stopBtn').addEventListener('click', () => {
+                tour.stop();
+                updateStepInfo(-1, null);
+            });
+
+            document.getElementById('pauseBtn').addEventListener('click', () => {
+                tour.pause();
+                updateStatus('Tour paused');
+                updateButtons();
+            });
+
+            document.getElementById('resumeBtn').addEventListener('click', () => {
+                tour.resume();
+                updateStatus('Tour resumed');
+                updateButtons();
+            });
+
+            document.getElementById('nextBtn').addEventListener('click', () => {
+                tour.next();
+            });
+
+            document.getElementById('prevBtn').addEventListener('click', () => {
+                tour.previous();
+            });
+
+            // Jump to specific step buttons
+            const stepList = document.getElementById('stepList');
+            tourSteps.forEach((step, index) => {
+                const btn = document.createElement('button');
+                btn.textContent = `${index + 1}. ${step.name}`;
+                btn.className = 'step-btn';
+                btn.addEventListener('click', () => {
+                    tour.goToStep(index);
+                });
+                stepList.appendChild(btn);
+            });
+
+            function updateStepInfo(index, step) {
+                const infoDiv = document.getElementById('stepInfo');
+                if (step) {
+                    infoDiv.innerHTML = `
+                        <h3>Step ${index + 1} of ${tourSteps.length}</h3>
+                        <h4>${step.name}</h4>
+                        <p>${step.description}</p>
+                        <p><small>RA: ${step.ra.toFixed(4)}°, Dec: ${step.dec.toFixed(4)}°, FoV: ${step.fov}°</small></p>
+                    `;
+                    
+                    // Highlight current step button
+                    document.querySelectorAll('.step-btn').forEach((btn, i) => {
+                        btn.classList.toggle('active', i === index);
+                    });
+                } else {
+                    infoDiv.innerHTML = '<p>Tour not started</p>';
+                    document.querySelectorAll('.step-btn').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                }
+            }
+
+            function updateStatus(status) {
+                document.getElementById('status').textContent = `Status: ${status}`;
+            }
+
+            function updateButtons() {
+                const isPlaying = tour.getIsPlaying();
+                const isPaused = tour.getIsPaused();
+                
+                document.getElementById('startBtn').disabled = isPlaying && !isPaused;
+                document.getElementById('stopBtn').disabled = !isPlaying;
+                document.getElementById('pauseBtn').disabled = !isPlaying || isPaused;
+                document.getElementById('resumeBtn').disabled = !isPaused;
+                document.getElementById('nextBtn').disabled = !isPlaying;
+                document.getElementById('prevBtn').disabled = !isPlaying;
+            }
+
+            // Initial button state
+            updateButtons();
+            
+            // Keyboard shortcuts
+            document.addEventListener('keydown', (event) => {
+                // Prevent shortcuts when typing in input fields
+                if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') {
+                    return;
+                }
+                
+                switch(event.key.toLowerCase()) {
+                    case ' ':  // Spacebar - Start/Pause/Resume
+                        event.preventDefault();
+                        if (!tour.getIsPlaying()) {
+                            tour.start();
+                        } else if (tour.getIsPaused()) {
+                            tour.resume();
+                            updateStatus('Tour resumed');
+                            updateButtons();
+                        } else {
+                            tour.pause();
+                            updateStatus('Tour paused');
+                            updateButtons();
+                        }
+                        break;
+                    case 's':  // S - Stop
+                        if (tour.getIsPlaying()) {
+                            tour.stop();
+                            updateStepInfo(-1, null);
+                        }
+                        break;
+                    case 'arrowright':  // Right arrow - Next
+                    case 'n':  // N - Next
+                        if (tour.getIsPlaying()) {
+                            tour.next();
+                        }
+                        break;
+                    case 'arrowleft':  // Left arrow - Previous
+                    case 'p':  // P - Previous  
+                        if (tour.getIsPlaying()) {
+                            tour.previous();
+                        }
+                        break;
+                    case 'escape':  // ESC - Stop
+                        if (tour.getIsPlaying()) {
+                            tour.stop();
+                            updateStepInfo(-1, null);
+                        }
+                        break;
+                }
+            });
+        });
+    </script>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: Arial, sans-serif;
+        }
+        
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+        
+        #aladin-lite-div {
+            flex: 1;
+            min-height: 600px;
+        }
+        
+        .controls {
+            width: 350px;
+            padding: 20px;
+            background: #f5f5f5;
+            overflow-y: auto;
+        }
+        
+        h1 {
+            margin-top: 0;
+            color: #333;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        button {
+            margin: 5px;
+            padding: 8px 15px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        button:hover:not(:disabled) {
+            background: #0056b3;
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .step-btn {
+            display: block;
+            width: 100%;
+            margin: 3px 0;
+            text-align: left;
+            background: #6c757d;
+        }
+        
+        .step-btn:hover {
+            background: #5a6268;
+        }
+        
+        .step-btn.active {
+            background: #28a745;
+        }
+        
+        #stepInfo {
+            padding: 15px;
+            background: #fff;
+            border-left: 4px solid #007bff;
+            margin-top: 10px;
+        }
+        
+        #stepInfo h3, #stepInfo h4 {
+            margin: 10px 0;
+            color: #333;
+        }
+        
+        #status {
+            padding: 10px;
+            background: #e9ecef;
+            border-radius: 4px;
+            font-weight: bold;
+            color: #495057;
+        }
+        
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="aladin-lite-div"></div>
+        <div class="controls">
+            <h1>Aladin Lite Tour</h1>
+            
+            <div class="info">
+                Take an interactive tour through various astronomical objects. 
+                Use the controls below to navigate through the tour.
+                <br><br>
+                <strong>Keyboard shortcuts:</strong>
+                Space - Start/Pause | ← → or P/N - Previous/Next | S/Esc - Stop
+            </div>
+            
+            <div class="control-group">
+                <h3>Tour Controls</h3>
+                <button id="startBtn">Start Tour</button>
+                <button id="stopBtn">Stop Tour</button>
+                <button id="pauseBtn">Pause</button>
+                <button id="resumeBtn">Resume</button>
+                <button id="prevBtn">← Previous</button>
+                <button id="nextBtn">Next →</button>
+            </div>
+            
+            <div class="control-group">
+                <h3>Tour Steps</h3>
+                <div id="stepList"></div>
+            </div>
+            
+            <div class="control-group">
+                <div id="status">Status: Tour not started</div>
+                <div id="stepInfo">
+                    <p>Click "Start Tour" to begin</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

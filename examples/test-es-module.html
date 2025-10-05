@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Test ES Module</title>
+</head>
+<body>
+    <h1>Check console</h1>
+    <div id="aladin-lite-div" style="width: 800px; height: 600px;"></div>
+    
+    <script type="module">
+        import A from '../dist/aladin.js';
+        
+        console.log('ES Module imported');
+        console.log('A:', A);
+        console.log('A.init:', A.init);
+        
+        if (A && A.init) {
+            A.init.then(() => {
+                console.log('Init completed via ES module!');
+                
+                const aladin = A.aladin('#aladin-lite-div', {
+                    survey: "P/DSS2/color", 
+                    fov: 60,
+                    target: "M31"
+                });
+                
+                console.log('Aladin instance:', aladin);
+                console.log('createTour method:', aladin.createTour);
+            }).catch(err => {
+                console.error('Init error:', err);
+            });
+        }
+    </script>
+</body>
+</html>
